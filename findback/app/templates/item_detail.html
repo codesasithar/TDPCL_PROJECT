@@ -1,0 +1,421 @@
+{% extends "base.html" %}
+{% block title %}{{ item.title }} ({{ item.reference_code }}) — FindBack{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 sm:px-6 py-8">
+  <div class="mb-5 flex items-center justify-between gap-2 fluid-reveal">
+    <a href="/browse" class="btn-fluid btn-glass-secondary inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold">
+      <i data-lucide="arrow-left" class="w-4 h-4"></i>
+      Back to Campus Board
+    </a>
+    <span class="px-3 py-1 rounded-full glass-subtle font-mono-code text-xs font-bold text-slate-600">{{ item.reference_code }}</span>
+  </div>
+
+  {% if just_created %}
+  <div class="fb-card glass-tint-teal p-4 mb-6 flex items-center gap-3 fluid-reveal">
+    <span class="w-9 h-9 rounded-xl bg-teal-500/15 text-teal-700 flex items-center justify-center shrink-0">
+      <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+    </span>
+    <div class="text-sm text-teal-950 font-medium">
+      Your report <span class="font-mono-code font-bold">{{ item.reference_code }}</span> is live!
+      {% if matches %}We immediately found <strong>{{ matches|length }}</strong> potential campus match{% if matches|length != 1 %}es{% endif %} below.{% endif %}
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="grid lg:grid-cols-12 gap-6 items-start">
+    <!-- Main Left Column -->
+    <div class="lg:col-span-8 space-y-6 fluid-reveal fluid-delay-1">
+      <!-- Item Overview Card -->
+      <div class="fb-card p-6 sm:p-7">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div class="flex flex-wrap items-center gap-2">
+            {% if item.report_type == 'lost' %}
+              <span class="px-3 py-1 rounded-full bg-rose-500/12 text-rose-700 border border-rose-200/80 text-xs font-extrabold">LOST REPORT</span>
+            {% else %}
+              <span class="px-3 py-1 rounded-full bg-teal-500/12 text-teal-700 border border-teal-200/80 text-xs font-extrabold">FOUND REPORT</span>
+            {% endif %}
+            <span class="px-3 py-1 rounded-full text-xs font-bold {% if item.status == 'recovered' %}bg-emerald-500/15 text-emerald-800{% elif item.status == 'claim_pending' %}bg-amber-500/15 text-amber-800{% elif item.status == 'in_custody' %}bg-indigo-500/15 text-indigo-800{% else %}bg-white/75 text-slate-700 border border-slate-200/70{% endif %}">
+              {{ status_labels.get(item.status, item.status) }}
+            </span>
+            {% if item.linked_tag_code %}
+            <span class="px-3 py-1 rounded-full bg-slate-900 text-teal-300 font-mono-code text-[11px] font-bold shadow-sm">
+              QR TAG: {{ item.linked_tag_code }}
+            </span>
+            {% endif %}
+          </div>
+          <span class="text-xs font-medium text-slate-500">Logged {{ item.date_occurred }}</span>
+        </div>
+
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">{{ item.title }}</h1>
+
+        {% if item.image_path %}
+        <div class="mt-4">
+          <img src="{{ item.image_path }}" alt="{{ item.title }}" class="w-full max-h-80 object-cover rounded-2xl border border-white/80 shadow-sm" />
+        </div>
+        {% endif %}
+
+        <p class="mt-4 text-sm sm:text-base text-slate-700 leading-relaxed">{{ item.description }}</p>
+
+        <!-- Structured Attributes Grid -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-6 pt-5 border-t border-slate-200/60 text-xs">
+          <div class="p-3.5 rounded-2xl glass-subtle">
+            <div class="text-slate-500 font-semibold">Campus Zone</div>
+            <div class="font-bold text-slate-900 mt-0.5">{{ item.campus_zone }}</div>
+          </div>
+          <div class="p-3.5 rounded-2xl glass-subtle">
+            <div class="text-slate-500 font-semibold">Exact Spot</div>
+            <div class="font-bold text-slate-900 mt-0.5">{{ item.location_detail or "Not specified" }}</div>
+          </div>
+          <div class="p-3.5 rounded-2xl glass-subtle">
+            <div class="text-slate-500 font-semibold">Category</div>
+            <div class="font-bold text-slate-900 mt-0.5">{{ item.category }}</div>
+          </div>
+          <div class="p-3.5 rounded-2xl glass-subtle">
+            <div class="text-slate-500 font-semibold">Brand</div>
+            <div class="font-bold text-slate-900 mt-0.5">{{ item.brand or "—" }}</div>
+          </div>
+          <div class="p-3.5 rounded-2xl glass-subtle">
+            <div class="text-slate-500 font-semibold">Color</div>
+            <div class="font-bold text-slate-900 mt-0.5">{{ item.item_color or "—" }}</div>
+          </div>
+          <div class="p-3.5 rounded-2xl glass-subtle">
+            <div class="text-slate-500 font-semibold">Current Custody</div>
+            <div class="font-bold text-indigo-700 mt-0.5">{{ item.custody_location or ("Owner searching" if item.report_type == 'lost' else "With Finder") }}</div>
+          </div>
+        </div>
+
+        <div class="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500 pt-3 border-t border-slate-200/60">
+          <span>Reported by <strong class="text-slate-800">{{ item.reporter_name }}</strong> ({{ item.reporter_role|title }}{% if item.reporter_dept %} &middot; {{ item.reporter_dept }}{% endif %})</span>
+          <span class="inline-flex items-center gap-1 text-teal-700 font-semibold">
+            <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> Contact details protected
+          </span>
+        </div>
+
+        <!-- Reporter / Admin Custody Controls -->
+        {% if user and (user.id == item.reporter_id or user.role == 'admin') and item.status != 'recovered' %}
+        <div class="mt-5 pt-4 border-t border-slate-200/70 flex flex-wrap items-center gap-2">
+          <span class="text-xs font-bold text-slate-600 mr-1">Manage Custody:</span>
+          <select id="custody-select" class="px-3 py-1.5 rounded-xl border text-xs font-semibold">
+            {% for loc in custody_locations %}
+            <option value="{{ loc }}" {% if item.custody_location == loc %}selected{% endif %}>{{ loc }}</option>
+            {% endfor %}
+          </select>
+          <button
+            onclick="FindBack.updateItemStatus({{ item.id }}, document.getElementById('custody-select').value === 'With Finder' ? 'open' : 'in_custody', document.getElementById('custody-select').value)"
+            class="btn-fluid btn-glass-primary px-3.5 py-1.5 rounded-xl text-xs font-bold"
+          >
+            Update Custody
+          </button>
+          <button
+            onclick="FindBack.updateItemStatus({{ item.id }}, 'recovered')"
+            class="btn-fluid px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 text-white text-xs font-bold shadow-sm"
+          >
+            Mark Recovered
+          </button>
+        </div>
+        {% endif %}
+      </div>
+
+      <!-- Claims, Safe Messaging & Handover QR Pass Section -->
+      <div class="fb-card p-6 sm:p-7 space-y-5">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-900">
+              {% if item.report_type == 'found' %}Ownership Claims &amp; Safe Handover{% else %}Found-Item Offers &amp; Safe Handover{% endif %}
+            </h2>
+            <p class="text-xs text-slate-500 mt-0.5">Verify ownership privately before unlocking a one-time Handover QR Code.</p>
+          </div>
+          <span class="px-3 py-1 rounded-full glass-subtle text-slate-700 text-xs font-bold">{{ total_claims_count }} claim{% if total_claims_count != 1 %}s{% endif %}</span>
+        </div>
+
+        <!-- Submit New Claim Form -->
+        {% if item.status != 'recovered' %}
+          {% if not user %}
+            <div class="p-4 rounded-2xl glass-subtle flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="text-xs text-slate-600">
+                <strong>Is this yours (or did you find it)?</strong> Sign in to submit a private claim and message safely.
+              </div>
+              <a href="/login?next=/items/{{ item.id }}" class="btn-fluid btn-glass-primary px-4 py-2 rounded-xl text-xs font-bold shrink-0 text-center">Sign In to Claim</a>
+            </div>
+          {% elif user.id != item.reporter_id and not user_has_claim %}
+            <form id="claim-form" class="p-5 rounded-2xl glass-tint-teal border space-y-3.5">
+              <div class="font-bold text-sm text-teal-950">
+                {% if item.report_type == 'found' %}Claim This Belonging{% else %}I Found This Item — Contact Owner Safely{% endif %}
+              </div>
+
+              {% if item.verification_question %}
+              <div class="p-3.5 rounded-xl bg-white/80 border border-teal-200/80 text-xs">
+                <span class="font-bold text-teal-800 uppercase tracking-wider text-[10px] block">Verification Prompt</span>
+                <span class="text-slate-800 font-semibold">{{ item.verification_question }}</span>
+              </div>
+              {% endif %}
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Your Proof of Ownership / Identifying Details *</label>
+                <textarea
+                  name="proof_answer"
+                  rows="2"
+                  required
+                  placeholder="Answer the verification prompt or share a unique detail only the owner/finder would know..."
+                  class="w-full px-3.5 py-2.5 rounded-xl border text-sm"
+                ></textarea>
+              </div>
+
+              {% if my_opposite_items %}
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Link Your Matching Report (optional)</label>
+                <select name="matched_item_id" class="w-full px-3.5 py-2.5 rounded-xl border text-xs">
+                  <option value="">— Do not link —</option>
+                  {% for mine in my_opposite_items %}
+                  <option value="{{ mine.id }}">{{ mine.reference_code }} — {{ mine.title }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              {% endif %}
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Preferred Meetup / Pickup Note (optional)</label>
+                <input
+                  name="notes"
+                  type="text"
+                  placeholder="e.g. Can collect at Central Library Desk around 4:30 PM"
+                  class="w-full px-3.5 py-2.5 rounded-xl border text-sm"
+                />
+              </div>
+
+              <button type="submit" class="btn-fluid btn-glass-teal px-5 py-2.5 rounded-xl text-xs font-bold">
+                Submit Private Verification Claim
+              </button>
+            </form>
+          {% endif %}
+        {% else %}
+          <div class="p-4 rounded-2xl glass-tint-emerald border flex items-center gap-3 text-emerald-900 text-sm font-semibold">
+            <i data-lucide="party-popper" class="w-5 h-5 text-emerald-600 shrink-0"></i>
+            This belonging has been successfully recovered and verified!
+          </div>
+        {% endif %}
+
+        <!-- Visible Claims (Reporter, Claimant, Admin) -->
+        {% if visible_claims %}
+          <div class="space-y-4">
+            {% for claim in visible_claims %}
+            <div class="p-5 rounded-2xl border {% if claim.status == 'approved' %}glass-tint-teal{% elif claim.status == 'completed' %}glass-tint-emerald{% else %}glass-subtle{% endif %} space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span class="font-bold text-sm text-slate-900">{{ claim.claimant_name }}</span>
+                  <span class="text-xs text-slate-500">({{ claim.claimant_role|title }}{% if claim.claimant_dept %} &middot; {{ claim.claimant_dept }}{% endif %})</span>
+                </div>
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold uppercase {% if claim.status == 'approved' %}bg-teal-600 text-white{% elif claim.status == 'completed' %}bg-emerald-600 text-white{% elif claim.status == 'rejected' %}bg-rose-100 text-rose-700{% else %}bg-amber-100 text-amber-800{% endif %}">
+                  {{ claim.status }}
+                </span>
+              </div>
+
+              <div class="p-3.5 rounded-xl bg-white/80 border border-white text-xs space-y-1">
+                <div class="text-slate-500 font-semibold">Submitted Verification Proof:</div>
+                <div class="text-slate-900 font-medium text-sm">{{ claim.proof_answer }}</div>
+                {% if claim.notes %}
+                <div class="text-slate-500 pt-1">Note: {{ claim.notes }}</div>
+                {% endif %}
+              </div>
+
+              <!-- Approve / Reject Actions for Reporter or Admin -->
+              {% if claim.status == 'pending' and user and (user.id == item.reporter_id or user.role == 'admin') %}
+              <div class="flex flex-wrap gap-2">
+                <button onclick="FindBack.decideClaim({{ claim.id }}, 'approve')" class="btn-fluid btn-glass-teal px-4 py-2 rounded-xl text-xs font-bold">
+                  Approve &amp; Generate Handover QR
+                </button>
+                <button onclick="FindBack.decideClaim({{ claim.id }}, 'reject')" class="btn-fluid px-4 py-2 rounded-xl border border-rose-300 bg-white/75 text-rose-700 text-xs font-bold hover:bg-rose-50">
+                  Decline Claim
+                </button>
+              </div>
+              {% endif %}
+
+              <!-- Approved Handover QR Pass -->
+              {% if claim.status in ('approved', 'completed') and claim.handover_code %}
+              <div class="p-4 rounded-2xl glass-dark text-white flex flex-col sm:flex-row items-center gap-4">
+                <img
+                  src="/api/qr/handover/{{ claim.handover_code }}.png"
+                  alt="Handover QR {{ claim.handover_code }}"
+                  class="w-32 h-32 rounded-xl bg-white p-1.5 shrink-0 shadow-md"
+                />
+                <div class="flex-1 text-center sm:text-left">
+                  <div class="text-[11px] font-bold uppercase tracking-wider text-teal-300">
+                    {% if claim.status == 'completed' %}Verified Handover Complete{% else %}Official Handover Verification QR{% endif %}
+                  </div>
+                  <div class="font-mono-code text-lg font-bold mt-0.5">{{ claim.handover_code }}</div>
+                  <div class="text-xs text-slate-300 mt-1">
+                    Backup 6-Digit PIN: <span class="font-mono-code font-bold text-white bg-white/15 px-2.5 py-0.5 rounded-lg">{{ claim.handover_pin }}</span>
+                  </div>
+                  {% if claim.status == 'approved' %}
+                  <p class="text-[11px] text-slate-300 mt-2">
+                    Show this QR pass to the Finder or Campus Security Desk at pickup to finalize recovery.
+                  </p>
+                  <div class="mt-3 flex flex-wrap gap-2 justify-center sm:justify-start">
+                    <a href="/verify/{{ claim.handover_code }}" class="btn-fluid px-3.5 py-1.5 rounded-xl bg-teal-400 text-slate-950 text-xs font-extrabold hover:bg-teal-300">
+                      Open Handover Verifier
+                    </a>
+                    {% if user and (user.role == 'admin' or user.id == item.reporter_id) %}
+                    <button onclick="FindBack.verifyHandover('{{ claim.handover_code }}', '{{ claim.handover_pin }}')" class="btn-fluid px-3.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/15 text-white text-xs font-bold">
+                      Confirm Handover Now
+                    </button>
+                    {% endif %}
+                  </div>
+                  {% else %}
+                  <p class="text-xs text-emerald-300 mt-2">
+                    Verified by {{ claim.verifier_name or 'Campus Desk' }} at {{ claim.verified_at }} UTC
+                  </p>
+                  {% endif %}
+                </div>
+              </div>
+              {% endif %}
+
+              <!-- Safe In-App Messaging Thread -->
+              <div class="pt-3 border-t border-slate-200/70">
+                <div class="text-xs font-bold text-slate-700 mb-2 flex items-center gap-1.5">
+                  <i data-lucide="message-square" class="w-3.5 h-3.5 text-teal-600"></i>
+                  Private Safe Chat (visible only to Owner, Finder &amp; Security Desk)
+                </div>
+
+                <div class="space-y-2 max-h-56 overflow-y-auto mb-3 pr-1">
+                  {% if claim.messages %}
+                    {% for msg in claim.messages %}
+                    <div class="p-3 rounded-2xl text-xs {% if user and msg.sender_id == user.id %}bg-slate-900/90 text-white ml-8 shadow-sm{% else %}bg-white/80 border border-white text-slate-800 mr-8{% endif %}">
+                      <div class="flex items-center justify-between gap-2 text-[10px] opacity-75 mb-0.5">
+                        <span class="font-bold">{{ msg.sender_name }} ({{ msg.sender_role }})</span>
+                        <span>{{ msg.created_at[11:16] }}</span>
+                      </div>
+                      <div>{{ msg.body }}</div>
+                    </div>
+                    {% endfor %}
+                  {% else %}
+                    <div class="text-xs text-slate-400 italic">No messages yet. Coordinate a safe campus meetup or desk pickup below.</div>
+                  {% endif %}
+                </div>
+
+                {% if claim.status in ('pending', 'approved') %}
+                <form onsubmit="sendClaimMessage(event, {{ claim.id }})" class="flex gap-2">
+                  <input
+                    name="body"
+                    type="text"
+                    required
+                    placeholder="Send a safe message to coordinate pickup..."
+                    class="flex-1 px-3.5 py-2 rounded-xl border text-xs"
+                  />
+                  <button type="submit" class="btn-fluid btn-glass-primary px-4 py-2 rounded-xl text-xs font-bold">Send</button>
+                </form>
+                {% endif %}
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+        {% elif total_claims_count > 0 %}
+          <p class="text-xs text-slate-500">There are {{ total_claims_count }} private claim(s) currently under review by the reporter/Security Desk.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Right Sidebar: Smart Auto-Matches & Item QR Card -->
+    <div class="lg:col-span-4 space-y-5 fluid-reveal fluid-delay-2">
+      <!-- Smart Matches Card -->
+      <div class="fb-card glass-tint-indigo p-5">
+        <div class="flex items-center gap-2 text-indigo-800 font-extrabold text-sm mb-1">
+          <i data-lucide="sparkles" class="w-4 h-4"></i>
+          Smart Auto-Matches
+        </div>
+        <p class="text-xs text-slate-500 mb-3.5">
+          Opposite-type campus listings ranked by category, zone, keywords, brand &amp; date.
+        </p>
+
+        {% if matches %}
+          <div class="space-y-3">
+            {% for m in matches %}
+            <a href="/items/{{ m.id }}" class="block p-3.5 rounded-2xl bg-white/80 backdrop-blur-md border border-white hover:border-teal-400 hover:bg-white transition-all shadow-sm">
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold {% if m.match_score >= 70 %}bg-gradient-to-r from-teal-600 to-cyan-600 text-white{% else %}bg-gradient-to-r from-indigo-600 to-violet-600 text-white{% endif %}">
+                  {{ m.match_score }}% Match
+                </span>
+                <span class="font-mono-code text-[11px] text-slate-400">{{ m.reference_code }}</span>
+              </div>
+              <div class="font-bold text-sm text-slate-900">{{ m.title }}</div>
+              <div class="text-xs text-slate-500 mt-0.5">{{ m.campus_zone }} &middot; {{ m.date_occurred }}</div>
+              <div class="flex flex-wrap gap-1 mt-2">
+                {% for reason in m.match_reasons %}
+                <span class="px-2 py-0.5 rounded-full bg-slate-100/90 text-[10px] font-semibold text-slate-600">{{ reason }}</span>
+                {% endfor %}
+              </div>
+            </a>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="p-4 rounded-2xl bg-white/70 border border-dashed border-indigo-200 text-center text-xs text-slate-500">
+            No strong matches found yet. FindBack automatically alerts both sides when a matching report arrives.
+          </div>
+        {% endif %}
+      </div>
+
+      <!-- Shareable Item QR Card -->
+      <div class="fb-card p-5 text-center">
+        <div class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Listing QR Code</div>
+        <div class="inline-block p-2.5 rounded-2xl bg-white/90 border border-white shadow-sm">
+          <img
+            src="/api/qr/item/{{ item.id }}.png"
+            alt="QR for {{ item.reference_code }}"
+            class="w-40 h-40 mx-auto rounded-xl"
+          />
+        </div>
+        <div class="font-mono-code text-xs font-bold text-slate-800 mt-2.5">{{ item.reference_code }}</div>
+        <p class="text-[11px] text-slate-500 mt-1">
+          Print or share on hostel/department boards so anyone can scan directly to this report.
+        </p>
+        <div class="mt-3.5 flex gap-2 justify-center">
+          <a href="/api/qr/item/{{ item.id }}.png" download="{{ item.reference_code }}-qr.png" class="btn-fluid btn-glass-secondary px-3.5 py-2 rounded-xl text-xs font-bold">
+            Download QR
+          </a>
+          <button onclick="navigator.clipboard?.writeText(window.location.href); FindBack.showToast('Item link copied!', 'success');" class="btn-fluid btn-glass-primary px-3.5 py-2 rounded-xl text-xs font-bold">
+            Copy Link
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const claimForm = document.getElementById("claim-form");
+  if (claimForm) {
+    claimForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const matchedVal = claimForm.matched_item_id ? claimForm.matched_item_id.value : "";
+      const payload = {
+        proof_answer: claimForm.proof_answer.value,
+        notes: claimForm.notes ? claimForm.notes.value : "",
+        matched_item_id: matchedVal ? parseInt(matchedVal, 10) : null,
+      };
+      try {
+        await FindBack.apiJson("/api/items/{{ item.id }}/claims", "POST", payload);
+        FindBack.showToast("Verification claim submitted!", "success");
+        setTimeout(() => window.location.reload(), 400);
+      } catch (err) {
+        FindBack.showToast(err.message, "error");
+      }
+    });
+  }
+
+  async function sendClaimMessage(event, claimId) {
+    event.preventDefault();
+    const input = event.target.body;
+    const body = input.value.trim();
+    if (!body) return;
+    try {
+      await FindBack.apiJson(`/api/claims/${claimId}/messages`, "POST", { body });
+      input.value = "";
+      window.location.reload();
+    } catch (err) {
+      FindBack.showToast(err.message, "error");
+    }
+  }
+</script>
+{% endblock %}

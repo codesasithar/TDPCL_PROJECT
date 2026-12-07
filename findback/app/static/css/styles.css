@@ -1,0 +1,599 @@
+/* FindBack — Liquid Glass & Fluid Motion Design System */
+
+:root {
+  --fb-ink: #0f172a;
+  --fb-ink-muted: #475569;
+  --fb-canvas: #eef4f9;
+  --fb-accent: #0d9488;
+  --fb-accent-bright: #14b8a6;
+  --fb-indigo: #4f46e5;
+  --fb-rose: #e11d48;
+
+  /* Glass tokens */
+  --glass-bg: rgba(255, 255, 255, 0.58);
+  --glass-bg-strong: rgba(255, 255, 255, 0.76);
+  --glass-bg-subtle: rgba(255, 255, 255, 0.42);
+  --glass-border: rgba(255, 255, 255, 0.74);
+  --glass-border-subtle: rgba(148, 163, 184, 0.24);
+  --glass-shadow:
+    0 12px 36px -12px rgba(15, 23, 42, 0.1),
+    0 2px 6px -1px rgba(15, 23, 42, 0.04),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.28);
+  --glass-shadow-hover:
+    0 22px 48px -14px rgba(13, 148, 136, 0.18),
+    0 10px 24px -10px rgba(15, 23, 42, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.98);
+  --glass-dark-bg: linear-gradient(145deg, rgba(15, 23, 42, 0.84) 0%, rgba(19, 34, 58, 0.82) 55%, rgba(17, 52, 62, 0.84) 100%);
+  --glass-dark-border: rgba(255, 255, 255, 0.16);
+  --glass-dark-shadow:
+    0 20px 50px -16px rgba(15, 23, 42, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+
+  --ease-fluid: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background-color: var(--fb-canvas);
+  color: var(--fb-ink);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+  position: relative;
+}
+
+::selection {
+  background: rgba(20, 184, 166, 0.24);
+  color: #0f172a;
+}
+
+.font-mono-code {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* =========================================================
+   Ambient Living Aurora / Fluid Mesh Background
+   ========================================================= */
+.fluid-ambient-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -10;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 12% 10%, rgba(204, 251, 241, 0.8) 0%, transparent 45%),
+    radial-gradient(circle at 88% 18%, rgba(224, 231, 255, 0.85) 0%, transparent 48%),
+    radial-gradient(circle at 75% 88%, rgba(207, 250, 254, 0.72) 0%, transparent 45%),
+    radial-gradient(circle at 18% 82%, rgba(254, 226, 226, 0.48) 0%, transparent 42%),
+    linear-gradient(160deg, #edf4fa 0%, #f5f8fc 48%, #ebf5f4 100%);
+}
+
+.fluid-orb {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(72px);
+  opacity: 0.52;
+  will-change: transform;
+}
+
+.fluid-orb-1 {
+  width: 36rem;
+  height: 36rem;
+  top: -10rem;
+  left: -8rem;
+  background: radial-gradient(circle, rgba(45, 212, 191, 0.55) 0%, rgba(56, 189, 248, 0.22) 60%, transparent 75%);
+  animation: orbFloatA 22s ease-in-out infinite;
+}
+
+.fluid-orb-2 {
+  width: 34rem;
+  height: 34rem;
+  top: 6rem;
+  right: -10rem;
+  background: radial-gradient(circle, rgba(129, 140, 248, 0.46) 0%, rgba(99, 102, 241, 0.16) 60%, transparent 75%);
+  animation: orbFloatB 26s ease-in-out infinite;
+}
+
+.fluid-orb-3 {
+  width: 30rem;
+  height: 30rem;
+  bottom: -10rem;
+  left: 28%;
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.4) 0%, rgba(20, 184, 166, 0.18) 55%, transparent 75%);
+  animation: orbFloatC 28s ease-in-out infinite;
+}
+
+.fluid-orb-4 {
+  width: 24rem;
+  height: 24rem;
+  bottom: 14%;
+  right: 12%;
+  background: radial-gradient(circle, rgba(251, 113, 133, 0.24) 0%, rgba(167, 139, 250, 0.16) 55%, transparent 75%);
+  animation: orbFloatA 30s ease-in-out infinite reverse;
+}
+
+.fluid-grid-overlay {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, rgba(15, 23, 42, 0.028) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(15, 23, 42, 0.028) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse 80% 70% at 50% 25%, #000 35%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 25%, #000 35%, transparent 100%);
+}
+
+@keyframes orbFloatA {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  33% { transform: translate3d(42px, 28px, 0) scale(1.07); }
+  66% { transform: translate3d(-24px, 44px, 0) scale(0.95); }
+}
+
+@keyframes orbFloatB {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  40% { transform: translate3d(-46px, 34px, 0) scale(1.08); }
+  75% { transform: translate3d(20px, -28px, 0) scale(0.94); }
+}
+
+@keyframes orbFloatC {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(38px, -36px, 0) scale(1.1); }
+}
+
+/* =========================================================
+   Liquid Glass Surfaces & Cards
+   ========================================================= */
+.bg-campus-grid {
+  position: relative;
+  background: transparent;
+}
+
+.fb-card {
+  position: relative;
+  background: var(--glass-bg);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  border: 1px solid var(--glass-border);
+  border-radius: 1.5rem;
+  box-shadow: var(--glass-shadow);
+  transition:
+    transform 0.36s var(--ease-fluid),
+    box-shadow 0.36s var(--ease-fluid),
+    background-color 0.28s var(--ease-fluid),
+    border-color 0.28s var(--ease-fluid);
+}
+
+/* Pointer-reactive specular glass sheen */
+.fb-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.35s var(--ease-fluid);
+  background: radial-gradient(
+    420px circle at var(--mx, 50%) var(--my, 20%),
+    rgba(255, 255, 255, 0.52),
+    rgba(20, 184, 166, 0.06) 42%,
+    transparent 70%
+  );
+  z-index: 0;
+}
+
+.fb-card > * {
+  position: relative;
+  z-index: 1;
+}
+
+.fb-card:hover::before {
+  opacity: 1;
+}
+
+.fb-card-hover:hover {
+  background: var(--glass-bg-strong);
+  border-color: rgba(255, 255, 255, 0.94);
+  box-shadow: var(--glass-shadow-hover);
+  transform: translateY(-4px) scale(1.005);
+}
+
+/* Glass Surface Variants */
+.glass-subtle {
+  background: rgba(255, 255, 255, 0.48);
+  backdrop-filter: blur(14px) saturate(160%);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+.glass-dark {
+  background: var(--glass-dark-bg) !important;
+  backdrop-filter: blur(26px) saturate(165%);
+  -webkit-backdrop-filter: blur(26px) saturate(165%);
+  border: 1px solid var(--glass-dark-border) !important;
+  box-shadow: var(--glass-dark-shadow) !important;
+  color: #f8fafc;
+}
+
+.glass-dark::before {
+  background: radial-gradient(
+    440px circle at var(--mx, 50%) var(--my, 20%),
+    rgba(45, 212, 191, 0.16),
+    rgba(129, 140, 248, 0.08) 45%,
+    transparent 72%
+  );
+}
+
+.glass-tint-teal {
+  background: linear-gradient(145deg, rgba(240, 253, 250, 0.72) 0%, rgba(255, 255, 255, 0.56) 100%) !important;
+  border-color: rgba(153, 246, 228, 0.78) !important;
+}
+
+.glass-tint-indigo {
+  background: linear-gradient(145deg, rgba(238, 242, 255, 0.74) 0%, rgba(255, 255, 255, 0.58) 100%) !important;
+  border-color: rgba(199, 210, 254, 0.82) !important;
+}
+
+.glass-tint-amber {
+  background: linear-gradient(145deg, rgba(255, 251, 235, 0.76) 0%, rgba(255, 255, 255, 0.6) 100%) !important;
+  border-color: rgba(253, 230, 138, 0.82) !important;
+}
+
+.glass-tint-emerald {
+  background: linear-gradient(145deg, rgba(236, 253, 245, 0.78) 0%, rgba(255, 255, 255, 0.62) 100%) !important;
+  border-color: rgba(167, 243, 208, 0.85) !important;
+}
+
+.glass-tint-rose {
+  background: linear-gradient(145deg, rgba(255, 241, 242, 0.74) 0%, rgba(255, 255, 255, 0.58) 100%) !important;
+  border-color: rgba(254, 205, 211, 0.82) !important;
+}
+
+.glass-teal-solid {
+  background: linear-gradient(135deg, rgba(15, 118, 110, 0.9) 0%, rgba(17, 94, 89, 0.88) 60%, rgba(15, 23, 42, 0.9) 100%) !important;
+  backdrop-filter: blur(22px) saturate(170%);
+  -webkit-backdrop-filter: blur(22px) saturate(170%);
+  border: 1px solid rgba(94, 234, 212, 0.34) !important;
+  box-shadow:
+    0 18px 40px -14px rgba(13, 148, 136, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.24) !important;
+}
+
+/* =========================================================
+   Floating Glass Header & Mobile Dock
+   ========================================================= */
+.glass-header-shell {
+  background: rgba(255, 255, 255, 0.62);
+  backdrop-filter: blur(24px) saturate(190%);
+  -webkit-backdrop-filter: blur(24px) saturate(190%);
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  box-shadow:
+    0 10px 30px -10px rgba(15, 23, 42, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  transition: background-color 0.28s var(--ease-fluid), box-shadow 0.28s var(--ease-fluid);
+}
+
+.glass-header-shell.is-scrolled {
+  background: rgba(255, 255, 255, 0.78);
+  box-shadow:
+    0 16px 36px -12px rgba(15, 23, 42, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96);
+}
+
+.glass-nav-pill {
+  background: rgba(241, 245, 249, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.glass-nav-link {
+  transition: all 0.25s var(--ease-fluid);
+}
+
+.glass-nav-link-active {
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+  color: #ffffff;
+  box-shadow:
+    0 6px 16px -6px rgba(15, 23, 42, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+.glass-mobile-dock {
+  background: rgba(255, 255, 255, 0.76);
+  backdrop-filter: blur(26px) saturate(200%);
+  -webkit-backdrop-filter: blur(26px) saturate(200%);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow:
+    0 14px 36px -8px rgba(15, 23, 42, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+/* =========================================================
+   Frosted Inputs, Selects & Interactive Buttons
+   ========================================================= */
+.glass-input,
+input[type="text"],
+input[type="email"],
+input[type="password"],
+input[type="date"],
+select,
+textarea {
+  background-color: rgba(255, 255, 255, 0.68);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-color: rgba(148, 163, 184, 0.34);
+  box-shadow:
+    inset 0 1px 2px rgba(15, 23, 42, 0.04),
+    0 1px 0 rgba(255, 255, 255, 0.8);
+  transition:
+    border-color 0.22s var(--ease-fluid),
+    box-shadow 0.22s var(--ease-fluid),
+    background-color 0.22s var(--ease-fluid);
+}
+
+.glass-input:focus,
+input[type="text"]:focus,
+input[type="email"]:focus,
+input[type="password"]:focus,
+input[type="date"]:focus,
+select:focus,
+textarea:focus {
+  background-color: rgba(255, 255, 255, 0.92);
+  border-color: rgba(20, 184, 166, 0.75) !important;
+  box-shadow:
+    0 0 0 4px rgba(20, 184, 166, 0.16),
+    0 4px 12px -4px rgba(13, 148, 136, 0.18);
+  outline: none;
+}
+
+.btn-fluid {
+  position: relative;
+  overflow: hidden;
+  transition:
+    transform 0.28s var(--ease-fluid),
+    box-shadow 0.28s var(--ease-fluid),
+    background-color 0.22s ease,
+    border-color 0.22s ease;
+}
+
+.btn-fluid:hover:not(:disabled) {
+  transform: translateY(-2px);
+}
+
+.btn-fluid:active:not(:disabled) {
+  transform: translateY(0) scale(0.98);
+}
+
+.btn-glass-primary {
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    0 10px 24px -10px rgba(15, 23, 42, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+.btn-glass-primary:hover:not(:disabled) {
+  background: linear-gradient(135deg, #0f766e 0%, #0d9488 100%);
+  box-shadow:
+    0 14px 28px -10px rgba(13, 148, 136, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+
+.btn-glass-teal {
+  background: linear-gradient(135deg, #0d9488 0%, #0891b2 100%);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow:
+    0 12px 26px -10px rgba(13, 148, 136, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.34);
+}
+
+.btn-glass-teal:hover:not(:disabled) {
+  background: linear-gradient(135deg, #0f766e 0%, #0e7490 100%);
+  box-shadow:
+    0 16px 32px -10px rgba(13, 148, 136, 0.62),
+    inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+
+.btn-glass-rose {
+  background: linear-gradient(135deg, #e11d48 0%, #ec4899 100%);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow:
+    0 12px 26px -10px rgba(225, 29, 72, 0.48),
+    inset 0 1px 0 rgba(255, 255, 255, 0.32);
+}
+
+.btn-glass-rose:hover:not(:disabled) {
+  background: linear-gradient(135deg, #be123c 0%, #db2777 100%);
+  box-shadow:
+    0 16px 32px -10px rgba(225, 29, 72, 0.58),
+    inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+
+.btn-glass-secondary {
+  background: rgba(255, 255, 255, 0.64);
+  backdrop-filter: blur(14px) saturate(160%);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  color: #0f172a;
+  box-shadow:
+    0 6px 18px -8px rgba(15, 23, 42, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92);
+}
+
+.btn-glass-secondary:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.88);
+  border-color: #ffffff;
+  box-shadow:
+    0 12px 24px -8px rgba(15, 23, 42, 0.16),
+    inset 0 1px 0 #ffffff;
+}
+
+/* Gradient Brand Typography */
+.text-gradient-brand {
+  background: linear-gradient(120deg, #0d9488 0%, #0284c7 52%, #4f46e5 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* =========================================================
+   Fluid Entrance Animations
+   ========================================================= */
+@keyframes fluidRise {
+  from {
+    opacity: 0.25;
+    transform: translate3d(0, 10px, 0) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.fluid-reveal {
+  animation: fluidRise 0.36s var(--ease-fluid) both;
+}
+
+.fluid-delay-1 { animation-delay: 35ms; }
+.fluid-delay-2 { animation-delay: 70ms; }
+.fluid-delay-3 { animation-delay: 105ms; }
+.fluid-delay-4 { animation-delay: 140ms; }
+
+/* Mobile bottom bar safe area */
+.pb-mobile-nav {
+  padding-bottom: calc(5.75rem + env(safe-area-inset-bottom, 0px));
+}
+
+@media (min-width: 768px) {
+  .pb-mobile-nav {
+    padding-bottom: 3rem;
+  }
+}
+
+/* Toast animations */
+@keyframes toastIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 16px, 0) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.toast-animate {
+  animation: toastIn 0.34s var(--ease-spring) forwards;
+}
+
+.glass-toast {
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  box-shadow:
+    0 18px 40px -12px rgba(15, 23, 42, 0.38),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+/* Subtle custom scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(241, 245, 249, 0.5);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.45);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.65);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fluid-orb,
+  .fluid-reveal,
+  .toast-animate {
+    animation: none !important;
+  }
+  .fb-card,
+  .btn-fluid {
+    transition: none !important;
+  }
+}
+
+/* =========================================================
+   Printable QR Sticker Sheet & Campus Poster Rules
+   ========================================================= */
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  .fluid-ambient-bg,
+  .no-print,
+  header,
+  footer,
+  nav,
+  #toast-container {
+    display: none !important;
+  }
+
+  .fb-card {
+    background: #ffffff !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    box-shadow: none !important;
+  }
+
+  .fb-card::before {
+    display: none !important;
+  }
+
+  main {
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: 100% !important;
+  }
+
+  .print-only-sheet {
+    display: block !important;
+  }
+
+  .print-sticker-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 14px !important;
+  }
+
+  .print-sticker-card {
+    border: 1.5px dashed #334155 !important;
+    border-radius: 10px !important;
+    padding: 12px !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+    box-shadow: none !important;
+  }
+
+  .print-poster-frame {
+    border: 3px solid #0f172a !important;
+    box-shadow: none !important;
+    margin: 0 auto !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    break-inside: avoid !important;
+  }
+}

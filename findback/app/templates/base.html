@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>{% block title %}FindBack — Smart Campus Asset Recovery{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            campus: {
+              50: '#eef4ff',
+              100: '#dbeafe',
+              600: '#1d4ed8',
+              700: '#1e40af',
+              800: '#1e3a8a',
+              900: '#0f172a',
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="/static/css/styles.css" />
+  {% block head_extra %}{% endblock %}
+</head>
+<body class="min-h-screen flex flex-col text-slate-900">
+  <!-- Ambient Fluid Mesh Canvas -->
+  <div class="fluid-ambient-bg no-print" aria-hidden="true">
+    <div class="fluid-orb fluid-orb-1"></div>
+    <div class="fluid-orb fluid-orb-2"></div>
+    <div class="fluid-orb fluid-orb-3"></div>
+    <div class="fluid-orb fluid-orb-4"></div>
+    <div class="fluid-grid-overlay"></div>
+  </div>
+
+  <!-- Floating Liquid Glass Header -->
+  <header class="no-print sticky top-0 z-40 px-3 sm:px-6 pt-3 pb-1">
+    <div id="glass-header-shell" class="glass-header-shell max-w-7xl mx-auto px-3.5 sm:px-5 h-16 rounded-2xl flex items-center justify-between gap-4">
+      <!-- Brand -->
+      <a href="/" class="flex items-center gap-2.5 group shrink-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-slate-900 via-slate-800 to-teal-900 text-teal-300 flex items-center justify-center shadow-md ring-1 ring-white/20 group-hover:scale-105 group-hover:from-teal-600 group-hover:to-cyan-600 group-hover:text-white transition-all duration-300">
+          <i data-lucide="qr-code" class="w-5 h-5"></i>
+        </div>
+        <div class="leading-tight">
+          <span class="font-extrabold text-lg tracking-tight text-slate-900">Find<span class="text-gradient-brand">Back</span></span>
+          <span class="hidden sm:block text-[10px] font-semibold uppercase tracking-widest text-slate-500">Smart Campus Recovery</span>
+        </div>
+      </a>
+
+      <!-- Desktop Floating Pill Navigation -->
+      <nav class="hidden md:flex items-center gap-0.5 lg:gap-1 p-1 rounded-2xl glass-nav-pill text-xs lg:text-[13px] font-semibold">
+        <a href="/browse" class="glass-nav-link whitespace-nowrap px-2.5 lg:px-3.5 py-1.5 rounded-xl {% if active_nav == 'browse' %}glass-nav-link-active{% else %}text-slate-600 hover:bg-white/75 hover:text-slate-900{% endif %}">
+          Browse<span class="hidden xl:inline"> Items</span>
+        </a>
+        <a href="/report" class="glass-nav-link whitespace-nowrap px-2.5 lg:px-3.5 py-1.5 rounded-xl {% if active_nav == 'report' %}glass-nav-link-active{% else %}text-slate-600 hover:bg-white/75 hover:text-slate-900{% endif %}">
+          Report<span class="hidden xl:inline"> Lost / Found</span>
+        </a>
+        <a href="/my-assets" class="glass-nav-link whitespace-nowrap px-2.5 lg:px-3.5 py-1.5 rounded-xl {% if active_nav == 'assets' %}glass-nav-link-active{% else %}text-slate-600 hover:bg-white/75 hover:text-slate-900{% endif %}">
+          My QR Tags
+        </a>
+        <a href="/qr-hub" class="glass-nav-link whitespace-nowrap px-2.5 lg:px-3.5 py-1.5 rounded-xl inline-flex items-center gap-1.5 {% if active_nav == 'qr' %}glass-nav-link-active{% else %}text-slate-600 hover:bg-white/75 hover:text-slate-900{% endif %}">
+          <i data-lucide="scan-line" class="w-4 h-4 shrink-0"></i>
+          <span>QR Hub<span class="hidden xl:inline"> &amp; Posters</span></span>
+        </a>
+        {% if user and user.role == 'admin' %}
+        <a href="/admin" class="glass-nav-link whitespace-nowrap px-2.5 lg:px-3.5 py-1.5 rounded-xl inline-flex items-center gap-1.5 {% if active_nav == 'admin' %}bg-gradient-to-r from-teal-600 to-cyan-600 text-white shadow-md{% else %}text-teal-700 bg-teal-50/80 hover:bg-teal-100/90{% endif %}">
+          <i data-lucide="shield-check" class="w-4 h-4 shrink-0"></i>
+          <span>Security Desk</span>
+        </a>
+        {% endif %}
+      </nav>
+
+      <!-- User / Auth Controls -->
+      <div class="flex items-center gap-2 shrink-0">
+        {% if user %}
+          <a href="/dashboard" class="btn-fluid whitespace-nowrap relative flex items-center gap-2 px-2.5 py-1.5 rounded-xl glass-subtle hover:bg-white/85 text-sm font-semibold text-slate-800">
+            <span class="w-7 h-7 rounded-lg bg-gradient-to-br from-teal-500 to-cyan-600 text-white flex items-center justify-center text-xs font-bold uppercase shrink-0 shadow-sm">
+              {{ user.full_name[:2] }}
+            </span>
+            <span class="hidden sm:inline max-w-[130px] truncate">{{ user.full_name.split(' ')[0] }}</span>
+            {% if user.unread_notifications > 0 %}
+              <span class="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-gradient-to-r from-rose-500 to-pink-500 text-white text-[10px] font-bold shadow-sm">
+                {{ user.unread_notifications }}
+              </span>
+            {% endif %}
+          </a>
+          <button onclick="FindBack.logout()" title="Sign out" class="btn-fluid p-2 rounded-xl text-slate-500 hover:text-rose-600 hover:bg-rose-50/80 shrink-0">
+            <i data-lucide="log-out" class="w-4 h-4"></i>
+          </button>
+        {% else %}
+          <a href="/login" class="btn-fluid whitespace-nowrap px-3.5 py-2 rounded-xl text-sm font-semibold text-slate-700 hover:bg-white/75">Sign In</a>
+          <a href="/register" class="btn-fluid btn-glass-primary whitespace-nowrap px-4 py-2 rounded-xl text-sm font-semibold">Join Campus</a>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Page Content -->
+  <main class="flex-1 w-full pb-mobile-nav">
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- Frosted Glass Footer -->
+  <footer class="no-print hidden md:block mt-auto px-6 pb-6">
+    <div class="max-w-7xl mx-auto px-6 py-5 rounded-2xl glass-subtle flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+      <div class="flex items-center gap-2.5">
+        <span class="w-2 h-2 rounded-full bg-teal-500"></span>
+        <span class="font-bold text-slate-800">FindBack</span>
+        <span class="text-slate-300">&middot;</span>
+        <span>Smart Asset Recovery Platform for Colleges, Universities, Hostels &amp; Libraries</span>
+      </div>
+      <div class="flex items-center gap-5 font-semibold">
+        <a href="/qr-hub" class="hover:text-teal-700 transition-colors">QR Scanner &amp; Posters</a>
+        <a href="/browse" class="hover:text-teal-700 transition-colors">Campus Board</a>
+        <a href="/docs" class="hover:text-teal-700 transition-colors">API Docs</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Mobile Floating Glass Island Dock -->
+  <nav class="no-print md:hidden fixed bottom-3 inset-x-3 z-40 glass-mobile-dock rounded-3xl px-2 py-1.5">
+    <div class="grid grid-cols-5 items-center text-[11px] font-semibold">
+      <a href="/" class="flex flex-col items-center gap-0.5 py-1.5 rounded-2xl transition-colors {% if active_nav == 'home' %}text-teal-700 bg-teal-50/70{% else %}text-slate-500{% endif %}">
+        <i data-lucide="home" class="w-5 h-5"></i>
+        <span>Home</span>
+      </a>
+      <a href="/browse" class="flex flex-col items-center gap-0.5 py-1.5 rounded-2xl transition-colors {% if active_nav == 'browse' %}text-teal-700 bg-teal-50/70{% else %}text-slate-500{% endif %}">
+        <i data-lucide="search" class="w-5 h-5"></i>
+        <span>Browse</span>
+      </a>
+      <a href="/report" class="flex flex-col items-center -mt-5">
+        <span class="w-12 h-12 rounded-2xl bg-gradient-to-br from-slate-900 via-teal-800 to-teal-500 text-white flex items-center justify-center shadow-lg shadow-teal-600/30 ring-4 ring-white/80">
+          <i data-lucide="plus" class="w-6 h-6"></i>
+        </span>
+        <span class="mt-0.5 text-slate-800 font-bold">Report</span>
+      </a>
+      <a href="/qr-hub" class="flex flex-col items-center gap-0.5 py-1.5 rounded-2xl transition-colors {% if active_nav == 'qr' %}text-teal-700 bg-teal-50/70{% else %}text-slate-500{% endif %}">
+        <i data-lucide="qr-code" class="w-5 h-5"></i>
+        <span>QR Hub</span>
+      </a>
+      <a href="{% if user and user.role == 'admin' %}/admin{% elif user %}/dashboard{% else %}/login{% endif %}" class="flex flex-col items-center gap-0.5 py-1.5 rounded-2xl transition-colors {% if active_nav in ('dashboard', 'admin', 'assets', 'auth') %}text-teal-700 bg-teal-50/70{% else %}text-slate-500{% endif %}">
+        <i data-lucide="{% if user and user.role == 'admin' %}shield-check{% else %}user{% endif %}" class="w-5 h-5"></i>
+        <span>{% if user and user.role == 'admin' %}Desk{% elif user %}Me{% else %}Sign In{% endif %}</span>
+      </a>
+    </div>
+  </nav>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="no-print fixed bottom-24 md:bottom-6 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script src="/static/js/app.js"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

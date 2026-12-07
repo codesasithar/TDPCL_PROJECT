@@ -1,0 +1,234 @@
+{% extends "base.html" %}
+{% block title %}QR Hub, Scanner &amp; Campus Posters — FindBack{% endblock %}
+
+{% block head_extra %}
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 sm:px-6 py-8">
+  <div class="no-print mb-6 fluid-reveal">
+    <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full glass-subtle text-teal-700 text-[11px] font-bold uppercase tracking-wider mb-1.5">
+      <i data-lucide="scan-line" class="w-3.5 h-3.5"></i>
+      Universal Campus QR Toolkit
+    </div>
+    <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">QR Scanner &amp; Campus Notice-Board Posters</h1>
+    <p class="text-sm text-slate-500 mt-1">
+      Scan any FindBack Asset Sticker, Handover Pass, or Item QR — or generate ready-to-print posters for hostels, libraries, and labs.
+    </p>
+  </div>
+
+  <div class="grid lg:grid-cols-12 gap-6 items-start">
+    <!-- Left Column: Live QR Scanner & Manual Code Resolver -->
+    <div class="no-print lg:col-span-5 space-y-5 fluid-reveal fluid-delay-1">
+      <div class="fb-card p-6 space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="font-extrabold text-base text-slate-900 flex items-center gap-2">
+            <i data-lucide="camera" class="w-4 h-4 text-teal-600"></i>
+            Scan a FindBack QR Code
+          </h2>
+          <button id="toggle-camera-btn" onclick="toggleCameraScanner()" class="btn-fluid btn-glass-teal px-3.5 py-1.5 rounded-xl text-xs font-bold">
+            Start Camera
+          </button>
+        </div>
+
+        <div id="qr-reader-wrapper" class="hidden rounded-2xl overflow-hidden border border-white/60 bg-slate-950 shadow-inner">
+          <div id="qr-reader" class="w-full"></div>
+        </div>
+
+        <div id="camera-placeholder" class="p-6 rounded-2xl border-2 border-dashed border-slate-300/70 bg-white/55 backdrop-blur-sm text-center">
+          <i data-lucide="qr-code" class="w-10 h-10 text-teal-600/70 mx-auto mb-2"></i>
+          <p class="text-xs text-slate-600 font-medium leading-relaxed">Tap <strong>Start Camera</strong> on mobile or desktop to scan a sticker or Handover QR, or enter any code manually below.</p>
+        </div>
+
+        <form onsubmit="event.preventDefault(); FindBack.lookupCode(this.code.value);" class="space-y-2">
+          <label class="block text-xs font-bold text-slate-700">Manual Code Entry</label>
+          <div class="flex gap-2">
+            <input
+              id="manual-qr-input"
+              name="code"
+              type="text"
+              placeholder="FB-TAG-..., FB-HND-..., FB-L-..., FB-F-..."
+              class="flex-1 px-3.5 py-2.5 rounded-xl border text-sm font-mono-code"
+            />
+            <button type="submit" class="btn-fluid btn-glass-primary px-4 py-2.5 rounded-xl text-sm font-bold">
+              Go
+            </button>
+          </div>
+        </form>
+
+        <!-- Quick Demo Sample Codes -->
+        <div class="pt-3 border-t border-slate-200/60">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Quick-Test Live Campus Codes</div>
+          <div class="flex flex-wrap gap-1.5">
+            {% for t in sample_tags %}
+            <a href="/t/{{ t.tag_code }}" class="px-2.5 py-1 rounded-xl bg-indigo-500/10 text-indigo-800 border border-indigo-200/80 text-[11px] font-mono-code font-bold hover:bg-indigo-500/20 transition">
+              {{ t.tag_code }}
+            </a>
+            {% endfor %}
+            {% for h in sample_handovers %}
+            <a href="/verify/{{ h.handover_code }}" class="px-2.5 py-1 rounded-xl bg-teal-500/10 text-teal-800 border border-teal-200/80 text-[11px] font-mono-code font-bold hover:bg-teal-500/20 transition">
+              {{ h.handover_code }}
+            </a>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+
+      <!-- Zone Poster Customizer -->
+      <div class="fb-card p-6 space-y-4">
+        <h2 class="font-extrabold text-base text-slate-900 flex items-center gap-2">
+          <i data-lucide="file-text" class="w-4 h-4 text-indigo-600"></i>
+          Configure Campus Poster
+        </h2>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Campus Zone / Building</label>
+          <select id="poster-zone" onchange="updatePosterPreview()" class="w-full px-3.5 py-2.5 rounded-xl border text-sm font-semibold">
+            {% for z in campus_zones %}
+            <option value="{{ z }}" {% if z == selected_zone %}selected{% endif %}>{{ z }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">QR Quick-Action Target</label>
+          <select id="poster-type" onchange="updatePosterPreview()" class="w-full px-3.5 py-2.5 rounded-xl border text-sm font-semibold">
+            <option value="found" {% if selected_type == 'found' %}selected{% endif %}>Report a FOUND Item in this Zone</option>
+            <option value="lost" {% if selected_type == 'lost' %}selected{% endif %}>Report a LOST Item in this Zone</option>
+          </select>
+        </div>
+        <div class="flex gap-2 pt-1">
+          <button onclick="window.print()" class="btn-fluid btn-glass-primary flex-1 inline-flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-bold">
+            <i data-lucide="printer" class="w-4 h-4"></i>
+            Print A4 Poster
+          </button>
+          <a id="poster-qr-download" href="/api/qr/poster.png?zone={{ selected_zone|urlencode }}&report_type={{ selected_type }}" download="findback-campus-poster-qr.png" class="btn-fluid btn-glass-secondary px-4 py-2.5 rounded-xl text-sm font-bold">
+            QR PNG
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Column: Live Printable Campus Notice-Board Poster -->
+    <div class="lg:col-span-7 fluid-reveal fluid-delay-2">
+      <div class="print-poster-frame bg-white/85 backdrop-blur-xl rounded-3xl border-2 border-slate-900/90 shadow-2xl shadow-slate-900/10 overflow-hidden">
+        <div class="bg-gradient-to-r from-slate-900 via-slate-800 to-teal-950 text-white px-8 py-6 flex items-center justify-between gap-4">
+          <div>
+            <div class="text-xs font-bold uppercase tracking-[0.2em] text-teal-300">Official Campus Notice</div>
+            <div class="text-3xl font-extrabold tracking-tight mt-1">Find<span class="text-teal-400">Back</span></div>
+          </div>
+          <div class="text-right">
+            <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Smart Asset Recovery</div>
+            <div id="poster-zone-badge" class="mt-1 inline-block px-3.5 py-1 rounded-full bg-teal-400 text-slate-950 font-extrabold text-xs shadow-sm">
+              {{ selected_zone }}
+            </div>
+          </div>
+        </div>
+
+        <div class="p-8 text-center space-y-5">
+          <div>
+            <h3 id="poster-headline" class="text-2xl sm:text-3xl font-extrabold text-slate-900">
+              {% if selected_type == 'found' %}Found a Lost Belonging Here?{% else %}Lost Something in This Area?{% endif %}
+            </h3>
+            <p id="poster-subline" class="text-sm text-slate-600 mt-2 max-w-md mx-auto">
+              Scan this QR code with your phone camera to log it in 30 seconds — location is auto-filled for <strong id="poster-zone-inline">{{ selected_zone }}</strong>.
+            </p>
+          </div>
+
+          <div class="inline-block p-4 rounded-2xl border-2 border-slate-900 bg-white shadow-md">
+            <img
+              id="poster-qr-img"
+              src="/api/qr/poster.png?zone={{ selected_zone|urlencode }}&report_type={{ selected_type }}"
+              alt="Campus Zone QR Poster"
+              class="w-56 h-56 mx-auto"
+            />
+          </div>
+
+          <div class="grid grid-cols-3 gap-3 text-left pt-2 max-w-lg mx-auto text-xs">
+            <div class="p-3 rounded-2xl bg-slate-50/90 border border-slate-200/80">
+              <div class="font-extrabold text-teal-700">1. Scan</div>
+              <div class="text-slate-600 mt-0.5">Zone &amp; date pre-filled automatically.</div>
+            </div>
+            <div class="p-3 rounded-2xl bg-slate-50/90 border border-slate-200/80">
+              <div class="font-extrabold text-indigo-700">2. Auto-Match</div>
+              <div class="text-slate-600 mt-0.5">Smart matcher alerts the rightful owner.</div>
+            </div>
+            <div class="p-3 rounded-2xl bg-slate-50/90 border border-slate-200/80">
+              <div class="font-extrabold text-slate-900">3. Safe Pickup</div>
+              <div class="text-slate-600 mt-0.5">Verified via Handover QR at Security Desk.</div>
+            </div>
+          </div>
+
+          <div class="pt-4 border-t border-slate-200 text-xs text-slate-500 font-semibold">
+            Need assistance? Hand found items to <strong>Central Library Desk</strong> or <strong>Main Security Desk</strong>.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  let html5QrCode = null;
+  let cameraActive = false;
+
+  async function toggleCameraScanner() {
+    const btn = document.getElementById("toggle-camera-btn");
+    const wrapper = document.getElementById("qr-reader-wrapper");
+    const placeholder = document.getElementById("camera-placeholder");
+
+    if (cameraActive && html5QrCode) {
+      await html5QrCode.stop();
+      cameraActive = false;
+      wrapper.classList.add("hidden");
+      placeholder.classList.remove("hidden");
+      btn.textContent = "Start Camera";
+      return;
+    }
+
+    if (typeof Html5Qrcode === "undefined") {
+      FindBack.showToast("Camera QR library unavailable offline. Use manual code entry below.", "error");
+      return;
+    }
+
+    wrapper.classList.remove("hidden");
+    placeholder.classList.add("hidden");
+    btn.textContent = "Stop Camera";
+
+    try {
+      html5QrCode = new Html5Qrcode("qr-reader");
+      await html5QrCode.start(
+        { facingMode: "environment" },
+        { fps: 10, qrbox: { width: 220, height: 220 } },
+        (decodedText) => {
+          html5QrCode.stop().catch(() => {});
+          cameraActive = false;
+          FindBack.showToast("QR scanned! Opening...", "success");
+          FindBack.lookupCode(decodedText);
+        },
+        () => {}
+      );
+      cameraActive = true;
+    } catch (err) {
+      wrapper.classList.add("hidden");
+      placeholder.classList.remove("hidden");
+      btn.textContent = "Start Camera";
+      FindBack.showToast("Camera permission unavailable on this device. Use manual code entry instead.", "info");
+    }
+  }
+
+  function updatePosterPreview() {
+    const zone = document.getElementById("poster-zone").value;
+    const type = document.getElementById("poster-type").value;
+    const qrUrl = `/api/qr/poster.png?zone=${encodeURIComponent(zone)}&report_type=${encodeURIComponent(type)}`;
+
+    document.getElementById("poster-qr-img").src = qrUrl;
+    document.getElementById("poster-qr-download").href = qrUrl;
+    document.getElementById("poster-zone-badge").textContent = zone;
+    document.getElementById("poster-zone-inline").textContent = zone;
+    document.getElementById("poster-headline").textContent =
+      type === "found" ? "Found a Lost Belonging Here?" : "Lost Something in This Area?";
+  }
+</script>
+{% endblock %}

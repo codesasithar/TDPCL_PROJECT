@@ -1,0 +1,351 @@
+{% extends "base.html" %}
+{% block title %}Report Lost or Found Item — FindBack{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto px-4 sm:px-6 py-8">
+  <div class="mb-6 fluid-reveal">
+    <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full glass-subtle text-teal-700 text-[11px] font-bold uppercase tracking-wider mb-1.5">
+      <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+      Real-Time Smart Matching
+    </div>
+    <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Report a Campus Belonging</h1>
+    <p class="text-sm text-slate-500 mt-1">
+      Fill in the details below. Our Smart Auto-Matcher checks existing campus reports in real time as you type.
+    </p>
+  </div>
+
+  {% if not user %}
+  <div class="fb-card glass-tint-amber p-5 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 fluid-reveal">
+    <div class="flex items-start gap-3">
+      <span class="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-700 flex items-center justify-center shrink-0">
+        <i data-lucide="lock" class="w-4 h-4"></i>
+      </span>
+      <div>
+        <h2 class="font-bold text-slate-900 text-sm">Sign in required to submit a report</h2>
+        <p class="text-xs text-slate-600 mt-0.5">Sign in with your college email or try 1-click Demo Login so we can notify you safely on smart matches &amp; claims.</p>
+      </div>
+    </div>
+    <div class="flex flex-wrap gap-2 shrink-0">
+      <button onclick="FindBack.demoLogin('student')" class="btn-fluid btn-glass-primary px-4 py-2 rounded-xl text-xs font-bold">Demo Student</button>
+      <a href="/login?next=/report?type={{ initial_type }}" class="btn-fluid btn-glass-secondary px-4 py-2 rounded-xl text-xs font-bold">Sign In</a>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="grid lg:grid-cols-12 gap-6 items-start">
+    <!-- Report Form -->
+    <form id="report-form" class="lg:col-span-7 fb-card p-6 sm:p-7 space-y-5 fluid-reveal fluid-delay-1" enctype="multipart/form-data">
+      <!-- Lost / Found Toggle -->
+      <div>
+        <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Report Type</label>
+        <div class="grid grid-cols-2 gap-3">
+          <label class="cursor-pointer">
+            <input type="radio" name="report_type" value="lost" class="peer sr-only" {% if initial_type == 'lost' %}checked{% endif %} />
+            <div class="p-3.5 rounded-2xl border-2 border-white/80 bg-white/55 backdrop-blur-md peer-checked:border-rose-500 peer-checked:bg-rose-50/80 peer-checked:shadow-md transition-all flex items-center gap-3">
+              <div class="w-9 h-9 rounded-xl bg-rose-500/15 text-rose-600 flex items-center justify-center shrink-0">
+                <i data-lucide="alert-circle" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <div class="font-bold text-sm text-slate-900">I Lost an Item</div>
+                <div class="text-[11px] text-slate-500">Alert campus &amp; match found items</div>
+              </div>
+            </div>
+          </label>
+          <label class="cursor-pointer">
+            <input type="radio" name="report_type" value="found" class="peer sr-only" {% if initial_type == 'found' %}checked{% endif %} />
+            <div class="p-3.5 rounded-2xl border-2 border-white/80 bg-white/55 backdrop-blur-md peer-checked:border-teal-500 peer-checked:bg-teal-50/80 peer-checked:shadow-md transition-all flex items-center gap-3">
+              <div class="w-9 h-9 rounded-xl bg-teal-500/15 text-teal-700 flex items-center justify-center shrink-0">
+                <i data-lucide="hand-heart" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <div class="font-bold text-sm text-slate-900">I Found an Item</div>
+                <div class="text-[11px] text-slate-500">Log item for safe owner claim</div>
+              </div>
+            </div>
+          </label>
+        </div>
+      </div>
+
+      <!-- Title -->
+      <div>
+        <label for="title" class="block text-xs font-bold text-slate-700 mb-1.5">Item Title *</label>
+        <input
+          id="title"
+          name="title"
+          required
+          type="text"
+          placeholder="e.g. Black Casio Scientific Calculator or Blue Hydro Flask"
+          class="w-full px-3.5 py-2.5 rounded-xl border text-sm"
+        />
+      </div>
+
+      <!-- Category & Campus Zone -->
+      <div class="grid sm:grid-cols-2 gap-4">
+        <div>
+          <label for="category" class="block text-xs font-bold text-slate-700 mb-1.5">Category *</label>
+          <select id="category" name="category" required class="w-full px-3.5 py-2.5 rounded-xl border text-sm">
+            {% for cat in categories %}
+            <option value="{{ cat }}">{{ cat }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label for="campus_zone" class="block text-xs font-bold text-slate-700 mb-1.5">Campus Zone *</label>
+          <select id="campus_zone" name="campus_zone" required class="w-full px-3.5 py-2.5 rounded-xl border text-sm">
+            {% for z in campus_zones %}
+            <option value="{{ z }}" {% if initial_zone == z %}selected{% endif %}>{{ z }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <!-- Specific Location & Date -->
+      <div class="grid sm:grid-cols-2 gap-4">
+        <div>
+          <label for="location_detail" class="block text-xs font-bold text-slate-700 mb-1.5">Exact Spot / Room / Floor</label>
+          <input
+            id="location_detail"
+            name="location_detail"
+            type="text"
+            placeholder="e.g. 2nd Floor Quiet Desk 14, Lab 204"
+            class="w-full px-3.5 py-2.5 rounded-xl border text-sm"
+          />
+        </div>
+        <div>
+          <label for="date_occurred" class="block text-xs font-bold text-slate-700 mb-1.5">Date Lost / Found *</label>
+          <input
+            id="date_occurred"
+            name="date_occurred"
+            type="date"
+            required
+            value="{{ today }}"
+            class="w-full px-3.5 py-2.5 rounded-xl border text-sm"
+          />
+        </div>
+      </div>
+
+      <!-- Brand & Color -->
+      <div class="grid sm:grid-cols-2 gap-4">
+        <div>
+          <label for="brand" class="block text-xs font-bold text-slate-700 mb-1.5">Brand / Model (helps auto-matching)</label>
+          <input
+            id="brand"
+            name="brand"
+            type="text"
+            placeholder="e.g. Apple, Casio, Hydro Flask, Ray-Ban"
+            class="w-full px-3.5 py-2.5 rounded-xl border text-sm"
+          />
+        </div>
+        <div>
+          <label for="item_color" class="block text-xs font-bold text-slate-700 mb-1.5">Primary Color</label>
+          <input
+            id="item_color"
+            name="item_color"
+            type="text"
+            placeholder="e.g. Black, Midnight Blue, Forest Green"
+            class="w-full px-3.5 py-2.5 rounded-xl border text-sm"
+          />
+        </div>
+      </div>
+
+      <!-- Description -->
+      <div>
+        <label for="description" class="block text-xs font-bold text-slate-700 mb-1.5">Description *</label>
+        <textarea
+          id="description"
+          name="description"
+          rows="3"
+          required
+          placeholder="Describe distinguishing features, case/cover, stickers, or context. Avoid sharing sensitive private IDs publicly."
+          class="w-full px-3.5 py-2.5 rounded-xl border text-sm"
+        ></textarea>
+      </div>
+
+      <!-- Custody Location (for Found items) -->
+      <div id="custody-field" class="{% if initial_type != 'found' %}hidden{% endif %}">
+        <label for="custody_location" class="block text-xs font-bold text-slate-700 mb-1.5">Where is the item kept right now?</label>
+        <select id="custody_location" name="custody_location" class="w-full px-3.5 py-2.5 rounded-xl border text-sm">
+          {% for loc in custody_locations %}
+          <option value="{{ loc }}">{{ loc }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <!-- Verification Question -->
+      <div>
+        <label for="verification_question" class="block text-xs font-bold text-slate-700 mb-1.5">
+          <span id="vq-label">Ownership Verification Detail (optional)</span>
+        </label>
+        <input
+          id="verification_question"
+          name="verification_question"
+          type="text"
+          placeholder="e.g. What sticker is inside the lid? or What wallpaper is on the lock screen?"
+          class="w-full px-3.5 py-2.5 rounded-xl border text-sm"
+        />
+        <p class="text-[11px] text-slate-500 mt-1">Used to verify the true owner before generating a Handover QR code.</p>
+      </div>
+
+      <!-- Optional Photo -->
+      <div>
+        <label for="photo" class="block text-xs font-bold text-slate-700 mb-1.5">Photo (optional, max 5 MB)</label>
+        <input
+          id="photo"
+          name="photo"
+          type="file"
+          accept="image/*"
+          class="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-white/80 file:text-slate-800 hover:file:bg-white"
+        />
+      </div>
+
+      <button
+        type="submit"
+        {% if not user %}disabled{% endif %}
+        class="btn-fluid btn-glass-primary w-full py-3.5 rounded-2xl font-bold text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+      >
+        Submit Report &amp; Run Smart Auto-Match
+      </button>
+    </form>
+
+    <!-- Live Smart Auto-Match Preview Sidebar -->
+    <div class="lg:col-span-5 space-y-4 lg:sticky lg:top-24 fluid-reveal fluid-delay-2">
+      <div class="fb-card glass-tint-indigo p-5">
+        <div class="flex items-center gap-2 text-indigo-800 font-extrabold text-sm mb-1">
+          <i data-lucide="sparkles" class="w-4 h-4"></i>
+          Live Smart Auto-Match Preview
+        </div>
+        <p class="text-xs text-slate-600 mb-4 leading-relaxed">
+          As you enter title, category, zone, or brand, FindBack scans active opposite-type campus reports for immediate matches.
+        </p>
+
+        <div id="live-matches-list" class="space-y-3">
+          <div class="p-4 rounded-2xl border border-dashed border-indigo-200 bg-white/65 text-center text-xs text-slate-500">
+            Start typing your item title or select a category to check for existing campus matches...
+          </div>
+        </div>
+      </div>
+
+      <div class="fb-card glass-dark p-5 text-white">
+        <div class="flex items-center gap-2 text-teal-300 text-xs font-bold uppercase tracking-wider mb-2.5">
+          <i data-lucide="shield" class="w-4 h-4"></i>
+          Privacy-First Campus Recovery
+        </div>
+        <ul class="space-y-2 text-xs text-slate-300">
+          <li class="flex gap-2"><span class="text-teal-400 font-bold">&bull;</span> Your personal phone number and email are never shown publicly.</li>
+          <li class="flex gap-2"><span class="text-teal-400 font-bold">&bull;</span> Claimants must answer your verification question first.</li>
+          <li class="flex gap-2"><span class="text-teal-400 font-bold">&bull;</span> Handovers are verified via a one-time QR code &amp; 6-digit PIN.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const form = document.getElementById("report-form");
+  const custodyField = document.getElementById("custody-field");
+  const vqLabel = document.getElementById("vq-label");
+  const matchesContainer = document.getElementById("live-matches-list");
+
+  function syncTypeUI() {
+    const selected = form.querySelector('input[name="report_type"]:checked')?.value || "lost";
+    if (selected === "found") {
+      custodyField.classList.remove("hidden");
+      vqLabel.textContent = "Secret Question for Owner Verification (recommended)";
+    } else {
+      custodyField.classList.add("hidden");
+      vqLabel.textContent = "Distinguishing Proof Question / Detail (optional)";
+    }
+    scheduleMatchPreview();
+  }
+
+  form.querySelectorAll('input[name="report_type"]').forEach((r) => r.addEventListener("change", syncTypeUI));
+
+  let previewTimer = null;
+  function scheduleMatchPreview() {
+    clearTimeout(previewTimer);
+    previewTimer = setTimeout(runMatchPreview, 280);
+  }
+
+  async function runMatchPreview() {
+    const payload = {
+      report_type: form.querySelector('input[name="report_type"]:checked')?.value || "lost",
+      title: form.title.value,
+      description: form.description.value,
+      category: form.category.value,
+      campus_zone: form.campus_zone.value,
+      location_detail: form.location_detail.value,
+      item_color: form.item_color.value,
+      brand: form.brand.value,
+      date_occurred: form.date_occurred.value,
+    };
+
+    if (!payload.title.trim() && !payload.description.trim() && !payload.brand.trim()) {
+      return;
+    }
+
+    try {
+      const data = await FindBack.apiJson("/api/items/match-preview", "POST", payload);
+      const matches = data.matches || [];
+      if (!matches.length) {
+        matchesContainer.innerHTML = `
+          <div class="p-4 rounded-2xl border border-white/80 bg-white/70 text-center text-xs text-slate-500">
+            No close matches yet — submit your report and we'll alert you the moment a matching item is logged!
+          </div>`;
+        return;
+      }
+
+      matchesContainer.innerHTML = matches
+        .map((m) => {
+          const badgeColor = m.match_score >= 70 ? "bg-gradient-to-r from-teal-600 to-cyan-600 text-white" : "bg-gradient-to-r from-indigo-600 to-violet-600 text-white";
+          const reasons = (m.match_reasons || [])
+            .map((r) => `<span class="px-2 py-0.5 rounded-full bg-slate-100/90 text-[10px] font-semibold text-slate-600">${FindBack.escapeHtml(r)}</span>`)
+            .join("");
+          return `
+            <a href="/items/${m.id}" target="_blank" class="block p-3.5 rounded-2xl bg-white/80 backdrop-blur-md border border-white hover:border-teal-400 hover:bg-white transition-all shadow-sm">
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${badgeColor}">${m.match_score}% Match</span>
+                <span class="font-mono-code text-[11px] text-slate-400">${FindBack.escapeHtml(m.reference_code)}</span>
+              </div>
+              <div class="font-bold text-sm text-slate-900">${FindBack.escapeHtml(m.title)}</div>
+              <div class="text-xs text-slate-500 mt-0.5">${FindBack.escapeHtml(m.campus_zone)} &middot; ${FindBack.escapeHtml(m.date_occurred)}</div>
+              <div class="flex flex-wrap gap-1 mt-2">${reasons}</div>
+            </a>`;
+        })
+        .join("");
+    } catch (_) {}
+  }
+
+  ["title", "description", "category", "campus_zone", "brand", "item_color", "location_detail"].forEach((name) => {
+    const el = form.elements[name];
+    if (el) {
+      el.addEventListener("input", scheduleMatchPreview);
+      el.addEventListener("change", scheduleMatchPreview);
+    }
+  });
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const btn = form.querySelector('button[type="submit"]');
+    btn.disabled = true;
+    btn.textContent = "Submitting & Matching...";
+    try {
+      const fd = new FormData(form);
+      const res = await fetch("/api/items", { method: "POST", body: fd });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || "Could not submit report.");
+      FindBack.showToast("Report submitted successfully!", "success");
+      setTimeout(() => {
+        window.location.href = data.redirect;
+      }, 350);
+    } catch (err) {
+      FindBack.showToast(err.message, "error");
+      btn.disabled = false;
+      btn.textContent = "Submit Report & Run Smart Auto-Match";
+    }
+  });
+
+  syncTypeUI();
+</script>
+{% endblock %}

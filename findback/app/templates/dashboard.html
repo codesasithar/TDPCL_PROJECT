@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+{% block title %}My Dashboard — FindBack{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+  <!-- Glass Dark Header Banner -->
+  <div class="fb-card glass-dark p-6 sm:p-7 text-white flex flex-col md:flex-row md:items-center justify-between gap-4 fluid-reveal">
+    <div>
+      <div class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-teal-300">
+        <span class="w-2 h-2 rounded-full bg-teal-400"></span>
+        {{ user.role|title }} Workspace {% if user.campus_id %}&middot; {{ user.campus_id }}{% endif %}
+      </div>
+      <h1 class="text-2xl sm:text-3xl font-extrabold mt-1 tracking-tight">Welcome back, {{ user.full_name }}</h1>
+      <p class="text-xs sm:text-sm text-slate-300 mt-1">{{ user.email }}{% if user.department %} &middot; {{ user.department }}{% endif %}</p>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      <a href="/report?type=lost" class="btn-fluid btn-glass-rose px-4 py-2.5 rounded-xl text-xs font-bold">+ Report Lost</a>
+      <a href="/report?type=found" class="btn-fluid btn-glass-teal px-4 py-2.5 rounded-xl text-xs font-bold">+ Report Found</a>
+      <a href="/my-assets" class="btn-fluid px-4 py-2.5 rounded-xl bg-white/12 hover:bg-white/20 border border-white/15 text-white text-xs font-bold">My QR Tags ({{ my_tags_count }})</a>
+      {% if user.role == 'admin' %}
+      <a href="/admin" class="btn-fluid px-4 py-2.5 rounded-xl bg-amber-400 text-slate-950 text-xs font-extrabold hover:bg-amber-300 shadow-sm">Open Security Desk</a>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="grid lg:grid-cols-12 gap-6 items-start">
+    <!-- Left Column: My Reports (with inline Smart Matches) & Claims -->
+    <div class="lg:col-span-8 space-y-6 fluid-reveal fluid-delay-1">
+      <!-- Active Handover Passes / My Claims -->
+      {% if my_claims %}
+      <div class="fb-card p-6">
+        <h2 class="font-extrabold text-base text-slate-900 mb-4 flex items-center gap-2">
+          <i data-lucide="ticket" class="w-4 h-4 text-teal-600"></i>
+          My Claims &amp; Handover QR Passes
+        </h2>
+        <div class="space-y-3">
+          {% for c in my_claims %}
+          <div class="p-4 rounded-2xl border {% if c.status == 'approved' %}glass-tint-teal{% else %}glass-subtle{% endif %} flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="space-y-1">
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase {% if c.status == 'approved' %}bg-teal-600 text-white{% elif c.status == 'completed' %}bg-emerald-600 text-white{% elif c.status == 'rejected' %}bg-rose-100 text-rose-700{% else %}bg-amber-100 text-amber-800{% endif %}">
+                  {{ c.status }}
+                </span>
+                <span class="font-mono-code text-xs text-slate-400">{{ c.reference_code }}</span>
+              </div>
+              <a href="/items/{{ c.item_id }}" class="font-bold text-sm text-slate-900 hover:text-teal-700 block">{{ c.item_title }}</a>
+              <div class="text-xs text-slate-500">{{ c.custody_location or c.campus_zone }}</div>
+            </div>
+
+            {% if c.status == 'approved' and c.handover_code %}
+            <div class="flex items-center gap-3 glass-dark text-white p-2.5 rounded-2xl shrink-0">
+              <img src="/api/qr/handover/{{ c.handover_code }}.png" alt="QR" class="w-12 h-12 rounded-xl bg-white p-0.5" />
+              <div class="text-xs pr-1.5">
+                <div class="font-mono-code font-bold text-teal-300">{{ c.handover_code }}</div>
+                <div class="text-[11px] text-slate-300">PIN: <strong>{{ c.handover_pin }}</strong></div>
+                <a href="/verify/{{ c.handover_code }}" class="text-[11px] underline text-white hover:text-teal-200">Open Pass</a>
+              </div>
+            </div>
+            {% else %}
+            <a href="/items/{{ c.item_id }}" class="btn-fluid btn-glass-secondary px-3.5 py-2 rounded-xl text-xs font-bold shrink-0">View Details</a>
+            {% endif %}
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- Incoming Claims to Review -->
+      {% if incoming_claims %}
+      <div class="fb-card glass-tint-amber p-6">
+        <h2 class="font-extrabold text-base text-slate-900 mb-4 flex items-center gap-2">
+          <i data-lucide="user-check" class="w-4 h-4 text-amber-600"></i>
+          Incoming Claims on Your Reports
+        </h2>
+        <div class="space-y-3">
+          {% for ic in incoming_claims %}
+          <div class="p-4 rounded-2xl bg-white/80 backdrop-blur-md border border-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <div class="text-xs font-bold text-amber-700">{{ ic.claimant_name }} claimed {{ ic.reference_code }}</div>
+              <div class="font-bold text-sm text-slate-900">{{ ic.item_title }}</div>
+              <div class="text-xs text-slate-600 mt-1">Proof: "{{ ic.proof_answer }}"</div>
+            </div>
+            <div class="flex gap-2 shrink-0">
+              {% if ic.status == 'pending' %}
+              <button onclick="FindBack.decideClaim({{ ic.id }}, 'approve')" class="btn-fluid btn-glass-teal px-3.5 py-2 rounded-xl text-xs font-bold">Approve</button>
+              <button onclick="FindBack.decideClaim({{ ic.id }}, 'reject')" class="btn-fluid px-3 py-2 rounded-xl border border-rose-300 bg-white/80 text-rose-700 text-xs font-bold">Decline</button>
+              {% else %}
+              <a href="/verify/{{ ic.handover_code }}" class="btn-fluid btn-glass-primary px-3.5 py-2 rounded-xl text-xs font-bold">Verify Handover QR</a>
+              {% endif %}
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- My Reported Items -->
+      <div class="fb-card p-6">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="font-extrabold text-base text-slate-900">My Reported Items ({{ my_items|length }})</h2>
+          <a href="/report" class="text-xs font-bold text-teal-700 hover:underline">+ New Report</a>
+        </div>
+
+        {% if my_items %}
+        <div class="space-y-3">
+          {% for item in my_items %}
+          <div class="p-4 rounded-2xl glass-subtle hover:bg-white/75 transition-all space-y-3">
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase {% if item.report_type == 'lost' %}bg-rose-500/12 text-rose-700{% else %}bg-teal-500/12 text-teal-700{% endif %}">
+                    {{ item.report_type }}
+                  </span>
+                  <span class="font-mono-code text-xs text-slate-400">{{ item.reference_code }}</span>
+                  <span class="text-xs font-semibold text-slate-500">{{ status_labels.get(item.status, item.status) }}</span>
+                </div>
+                <a href="/items/{{ item.id }}" class="font-bold text-base text-slate-900 hover:text-teal-700 mt-1 block">{{ item.title }}</a>
+                <div class="text-xs text-slate-500">{{ item.campus_zone }} &middot; {{ item.date_occurred }}</div>
+              </div>
+              <a href="/items/{{ item.id }}" class="btn-fluid btn-glass-secondary px-3.5 py-2 rounded-xl text-xs font-bold">Open</a>
+            </div>
+
+            {% if item.top_matches %}
+            <div class="p-3 rounded-2xl glass-tint-indigo border space-y-1.5">
+              <div class="text-[11px] font-extrabold text-indigo-800 flex items-center gap-1">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                Smart Auto-Matches Detected:
+              </div>
+              {% for m in item.top_matches %}
+              <a href="/items/{{ m.id }}" class="flex items-center justify-between gap-2 text-xs bg-white/85 px-3 py-2 rounded-xl border border-white hover:border-teal-400 transition">
+                <span class="font-bold text-slate-900 truncate">{{ m.title }} <span class="text-slate-400 font-normal">({{ m.campus_zone }})</span></span>
+                <span class="px-2 py-0.5 rounded-full bg-gradient-to-r from-indigo-600 to-cyan-600 text-white text-[10px] font-bold shrink-0">{{ m.match_score }}%</span>
+              </a>
+              {% endfor %}
+            </div>
+            {% endif %}
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <p class="text-sm text-slate-500 py-4 text-center">You haven't reported any lost or found items yet.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Right Column: Notifications Feed -->
+    <div class="lg:col-span-4 fluid-reveal fluid-delay-2">
+      <div class="fb-card p-5">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="font-extrabold text-base text-slate-900 flex items-center gap-2">
+            <i data-lucide="bell" class="w-4 h-4 text-teal-600"></i>
+            Alerts &amp; Updates
+          </h2>
+          {% if user.unread_notifications > 0 %}
+          <button onclick="FindBack.markAllNotificationsRead()" class="text-xs font-bold text-teal-700 hover:underline">Mark all read</button>
+          {% endif %}
+        </div>
+
+        {% if notifications %}
+        <div class="space-y-2.5">
+          {% for n in notifications %}
+          <a href="{{ n.link }}" class="block p-3.5 rounded-2xl border transition-all {% if not n.is_read %}glass-tint-teal{% else %}glass-subtle hover:bg-white/80{% endif %}">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-xs text-slate-900">{{ n.title }}</span>
+              {% if not n.is_read %}<span class="w-2 h-2 rounded-full bg-teal-500 shadow-[0_0_8px_rgba(20,184,166,0.9)] shrink-0"></span>{% endif %}
+            </div>
+            <p class="text-xs text-slate-600 mt-1 leading-relaxed">{{ n.body }}</p>
+            <div class="text-[10px] text-slate-400 mt-1.5">{{ n.created_at }}</div>
+          </a>
+          {% endfor %}
+        </div>
+        {% else %}
+        <p class="text-xs text-slate-500 text-center py-6">No notifications yet.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

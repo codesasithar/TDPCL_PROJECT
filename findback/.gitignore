@@ -1,0 +1,22 @@
+# Python & Virtual Environment
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Local SQLite database & runtime uploads
+findback.db
+findback.db-shm
+findback.db-wal
+*.db
+app/static/uploads/*
+!app/static/uploads/.gitkeep
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+.env

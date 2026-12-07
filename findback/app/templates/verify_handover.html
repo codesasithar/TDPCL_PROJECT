@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Verify Handover ({{ claim.handover_code }}) — FindBack{% endblock %}
+
+{% block content %}
+<div class="max-w-xl mx-auto px-4 py-10">
+  <div class="fb-card overflow-hidden fluid-reveal">
+    <div class="p-6 {% if claim.status == 'completed' %}bg-gradient-to-br from-emerald-600 to-teal-700{% else %}bg-gradient-to-br from-slate-900 via-slate-800 to-teal-950{% endif %} text-white">
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-xs font-bold uppercase tracking-wider text-teal-300">Handover Verification Pass</span>
+        <span class="font-mono-code text-xs bg-white/15 backdrop-blur-md border border-white/15 px-2.5 py-1 rounded-xl">{{ claim.handover_code }}</span>
+      </div>
+      <h1 class="text-2xl font-extrabold mt-2 tracking-tight">{{ claim.item_title }}</h1>
+      <p class="text-xs text-white/85 mt-1">{{ claim.reference_code }} &middot; {{ claim.campus_zone }}</p>
+    </div>
+
+    <div class="p-6 space-y-5">
+      <div class="grid grid-cols-2 gap-3 text-xs">
+        <div class="p-3.5 rounded-2xl glass-subtle">
+          <div class="text-slate-500 font-semibold">Claimant / Owner</div>
+          <div class="font-bold text-slate-900 mt-0.5">{{ claim.claimant_name }}</div>
+          {% if claim.claimant_campus_id %}<div class="text-slate-500 font-mono-code text-[11px]">{{ claim.claimant_campus_id }}</div>{% endif %}
+        </div>
+        <div class="p-3.5 rounded-2xl glass-subtle">
+          <div class="text-slate-500 font-semibold">Custody / Logged By</div>
+          <div class="font-bold text-slate-900 mt-0.5">{{ claim.custody_location or claim.reporter_name }}</div>
+          <div class="text-slate-500 text-[11px]">Reporter: {{ claim.reporter_name }}</div>
+        </div>
+      </div>
+
+      <div class="p-4 rounded-2xl glass-subtle text-xs">
+        <div class="font-bold text-slate-600 mb-1">Approved Ownership Proof</div>
+        <div class="text-slate-900 font-medium text-sm">{{ claim.proof_answer }}</div>
+      </div>
+
+      {% if claim.status == 'completed' %}
+        <div class="p-5 rounded-2xl glass-tint-emerald border text-center space-y-2">
+          <i data-lucide="check-circle-2" class="w-10 h-10 text-emerald-600 mx-auto"></i>
+          <h2 class="font-extrabold text-emerald-950 text-lg">Recovery Verified &amp; Completed!</h2>
+          <p class="text-xs text-emerald-800">
+            Confirmed by <strong>{{ claim.verifier_name or 'Campus Security Desk' }}</strong> at {{ claim.verified_at }} UTC.
+          </p>
+          <a href="/items/{{ claim.item_id }}" class="btn-fluid btn-glass-primary inline-block mt-2 px-4 py-2 rounded-xl text-xs font-bold">View Item Record</a>
+        </div>
+      {% elif can_verify %}
+        <form id="verify-form" class="p-5 rounded-2xl glass-tint-teal border space-y-4">
+          <div class="font-extrabold text-sm text-teal-950">Confirm Physical Handover</div>
+          <p class="text-xs text-slate-600">Ask the claimant for their 6-digit Handover PIN (shown on their phone) or confirm directly after verifying campus ID.</p>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">6-Digit Handover PIN (optional if verified in person)</label>
+            <input
+              name="pin"
+              type="text"
+              maxlength="6"
+              placeholder="e.g. {{ claim.handover_pin }}"
+              class="w-full px-3.5 py-2.5 rounded-xl border font-mono-code text-base tracking-widest"
+            />
+          </div>
+          <button type="submit" class="btn-fluid btn-glass-teal w-full py-3 rounded-2xl font-bold text-sm">
+            Confirm Handover &amp; Mark Item Recovered
+          </button>
+        </form>
+      {% elif not user %}
+        <div class="p-4 rounded-2xl glass-tint-amber border text-center space-y-2">
+          <p class="text-xs text-amber-950 font-medium">Sign in as the item's Finder or Campus Security Desk to confirm this handover.</p>
+          <div class="flex justify-center gap-2 pt-1">
+            <button onclick="FindBack.demoLogin('admin')" class="btn-fluid btn-glass-primary px-4 py-2 rounded-xl text-xs font-bold">Demo Security Desk</button>
+            <a href="/login?next=/verify/{{ claim.handover_code }}" class="btn-fluid btn-glass-secondary px-4 py-2 rounded-xl text-xs font-bold">Sign In</a>
+          </div>
+        </div>
+      {% else %}
+        <div class="p-5 rounded-2xl glass-subtle text-center space-y-3">
+          <img src="/api/qr/handover/{{ claim.handover_code }}.png" alt="Handover QR" class="w-40 h-40 mx-auto rounded-2xl bg-white p-2 border border-white shadow-sm" />
+          <div class="text-xs text-slate-600">
+            Show this QR pass and PIN <span class="font-mono-code font-bold text-slate-900">{{ claim.handover_pin }}</span> to <strong>{{ claim.reporter_name }}</strong> or the <strong>Campus Security Desk</strong> to complete pickup.
+          </div>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const vf = document.getElementById("verify-form");
+  if (vf) {
+    vf.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      await FindBack.verifyHandover("{{ claim.handover_code }}", vf.pin.value);
+    });
+  }
+</script>
+{% endblock %}

@@ -1,0 +1,215 @@
+{% extends "base.html" %}
+{% block title %}My Personal Asset QR Tags — FindBack{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 sm:px-6 py-8">
+  <div class="no-print flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6 fluid-reveal">
+    <div>
+      <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full glass-subtle text-teal-700 text-[11px] font-bold uppercase tracking-wider mb-1.5">
+        <i data-lucide="qr-code" class="w-3.5 h-3.5"></i>
+        Proactive Protection
+      </div>
+      <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">My Personal Asset QR Tags</h1>
+      <p class="text-sm text-slate-500 mt-1">
+        Register laptops, bottles, calculators, ID holders, or keys and print cut-out QR stickers. Finders scan to alert you safely without seeing your phone number.
+      </p>
+    </div>
+    {% if tags %}
+    <button onclick="window.print()" class="btn-fluid btn-glass-primary inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold shrink-0">
+      <i data-lucide="printer" class="w-4 h-4"></i>
+      Print QR Sticker Sheet
+    </button>
+    {% endif %}
+  </div>
+
+  <div class="grid lg:grid-cols-12 gap-6 items-start">
+    <!-- Register New Asset Tag Form -->
+    <div class="no-print lg:col-span-4 space-y-5 fluid-reveal fluid-delay-1">
+      <form id="create-tag-form" class="fb-card p-5 sm:p-6 space-y-3.5">
+        <h2 class="font-extrabold text-base text-slate-900">Register New Belonging</h2>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Belonging Name *</label>
+          <input name="asset_name" required placeholder="e.g. MacBook Air M2, Casio fx-991EX" class="w-full px-3 py-2.5 rounded-xl border text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Category</label>
+            <select name="category" class="w-full px-3 py-2.5 rounded-xl border text-sm">
+              {% for cat in categories %}
+              <option value="{{ cat }}">{{ cat }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Color</label>
+            <input name="color" placeholder="e.g. Black" class="w-full px-3 py-2.5 rounded-xl border text-sm" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Brand</label>
+            <input name="brand" placeholder="e.g. Apple" class="w-full px-3 py-2.5 rounded-xl border text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Preferred Drop-off</label>
+            <select name="preferred_dropoff" class="w-full px-3 py-2.5 rounded-xl border text-xs">
+              {% for loc in custody_locations %}
+                {% if loc != 'With Finder' %}
+                <option value="{{ loc }}">{{ loc }}</option>
+                {% endif %}
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Safe Public Note (shown when scanned)</label>
+          <textarea name="public_note" rows="2" placeholder="e.g. Belongs to a CS student. Please drop at Central Library Desk or alert me via FindBack!" class="w-full px-3 py-2 rounded-xl border text-xs"></textarea>
+        </div>
+        <button type="submit" class="btn-fluid btn-glass-teal w-full py-2.5 rounded-xl text-sm font-bold">
+          + Mint Asset QR Tag
+        </button>
+      </form>
+
+      <!-- Incoming QR Scan Alerts -->
+      <div class="fb-card p-5">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-extrabold text-sm text-slate-900">Recent QR Scan Alerts</h3>
+          <span class="px-2.5 py-0.5 rounded-full bg-teal-500/15 text-teal-700 text-xs font-bold">{{ scans|length }}</span>
+        </div>
+        {% if scans %}
+        <div class="space-y-3">
+          {% for s in scans %}
+          <div class="p-3.5 rounded-2xl glass-tint-amber border text-xs space-y-1">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-slate-900">{{ s.asset_name }}</span>
+              <span class="font-mono-code text-[10px] text-slate-500">{{ s.tag_code }}</span>
+            </div>
+            <div class="text-slate-700">Found by <strong>{{ s.finder_name }}</strong> at <strong>{{ s.found_zone }}</strong></div>
+            <div class="text-slate-600 italic">"{{ s.message }}"</div>
+            <div class="flex items-center justify-between pt-1">
+              <span class="px-2 py-0.5 rounded-full bg-white/80 border border-amber-200 text-[10px] font-bold text-amber-800">{{ s.dropoff_status }}</span>
+              {% if s.linked_item_id %}
+              <a href="/items/{{ s.linked_item_id }}" class="font-bold text-teal-700 hover:underline">Open Handover QR &rarr;</a>
+              {% endif %}
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <p class="text-xs text-slate-500">When anyone scans one of your printed QR stickers, their safe alert appears here instantly.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Registered Tags Grid (Also Doubles as Printable Sticker Sheet!) -->
+    <div class="lg:col-span-8 fluid-reveal fluid-delay-2">
+      {% if tags %}
+      <div class="print-sticker-grid grid sm:grid-cols-2 gap-4">
+        {% for tag in tags %}
+        <div class="fb-card fb-card-hover print-sticker-card p-4 sm:p-5 flex flex-col justify-between">
+          <div class="flex gap-4 items-start">
+            <div class="shrink-0 text-center">
+              <img
+                src="/api/qr/tag/{{ tag.tag_code }}.png"
+                alt="QR {{ tag.tag_code }}"
+                class="w-24 h-24 rounded-2xl border border-white/80 p-1.5 bg-white shadow-sm"
+              />
+              <div class="font-mono-code text-[10px] font-bold text-slate-700 mt-1.5">{{ tag.tag_code }}</div>
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-start justify-between gap-2">
+                <h3 class="font-extrabold text-sm text-slate-900 leading-snug">{{ tag.asset_name }}</h3>
+                {% if tag.is_lost %}
+                <span class="no-print px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-700 text-[10px] font-extrabold shrink-0">LOST MODE</span>
+                {% else %}
+                <span class="no-print px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 text-[10px] font-extrabold shrink-0">PROTECTED</span>
+                {% endif %}
+              </div>
+              <div class="text-[11px] text-slate-500 mt-0.5">{{ tag.category }}{% if tag.brand %} &middot; {{ tag.brand }}{% endif %}{% if tag.color %} &middot; {{ tag.color }}{% endif %}</div>
+              <p class="text-[11px] text-slate-700 mt-2 bg-white/75 p-2.5 rounded-xl border border-white leading-relaxed">
+                <strong>IF FOUND, SCAN QR:</strong> {{ tag.public_note }}
+              </p>
+              <div class="text-[10px] text-slate-500 mt-1.5 font-semibold">
+                Drop-off: {{ tag.preferred_dropoff }} &middot; FindBack Campus Recovery
+              </div>
+            </div>
+          </div>
+
+          <div class="no-print mt-4 pt-3 border-t border-slate-200/60 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-1.5">
+              <a href="/t/{{ tag.tag_code }}" target="_blank" class="btn-fluid btn-glass-secondary px-2.5 py-1.5 rounded-xl font-bold">
+                Test Scan View
+              </a>
+              <a href="/api/qr/tag/{{ tag.tag_code }}.png" download="{{ tag.tag_code }}.png" class="btn-fluid btn-glass-secondary px-2.5 py-1.5 rounded-xl font-bold">
+                PNG
+              </a>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button onclick="toggleTagLost({{ tag.id }}, {{ 'false' if tag.is_lost else 'true' }})" class="btn-fluid px-2.5 py-1.5 rounded-xl font-bold {% if tag.is_lost %}bg-emerald-500/15 text-emerald-700 hover:bg-emerald-500/25{% else %}bg-rose-500/12 text-rose-700 hover:bg-rose-500/20{% endif %}">
+                {% if tag.is_lost %}Mark Safe{% else %}Flag Lost{% endif %}
+              </button>
+              <button onclick="deleteTag({{ tag.id }})" class="p-1.5 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50/80 transition" title="Remove tag">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="fb-card p-12 text-center">
+        <div class="w-14 h-14 rounded-2xl bg-teal-500/12 text-teal-600 flex items-center justify-center mx-auto mb-3">
+          <i data-lucide="qr-code" class="w-7 h-7"></i>
+        </div>
+        <h3 class="font-bold text-slate-900">No Asset QR Tags Yet</h3>
+        <p class="text-sm text-slate-500 mt-1">Register your first belonging on the left to generate a scannable, printable QR sticker.</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.getElementById("create-tag-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = e.target;
+    try {
+      const data = await FindBack.apiJson("/api/tags", "POST", {
+        asset_name: f.asset_name.value,
+        category: f.category.value,
+        brand: f.brand.value,
+        color: f.color.value,
+        preferred_dropoff: f.preferred_dropoff.value,
+        public_note: f.public_note.value,
+      });
+      FindBack.showToast(`QR Tag ${data.tag.tag_code} created!`, "success");
+      setTimeout(() => window.location.reload(), 350);
+    } catch (err) {
+      FindBack.showToast(err.message, "error");
+    }
+  });
+
+  async function toggleTagLost(tagId, isLost) {
+    try {
+      await FindBack.apiJson(`/api/tags/${tagId}`, "PATCH", { is_lost: isLost });
+      FindBack.showToast(isLost ? "Tag flagged as LOST." : "Tag marked safe.", "info");
+      setTimeout(() => window.location.reload(), 300);
+    } catch (err) {
+      FindBack.showToast(err.message, "error");
+    }
+  }
+
+  async function deleteTag(tagId) {
+    if (!confirm("Delete this personal QR asset tag?")) return;
+    try {
+      await FindBack.apiJson(`/api/tags/${tagId}`, "DELETE");
+      FindBack.showToast("Tag removed.", "info");
+      setTimeout(() => window.location.reload(), 300);
+    } catch (err) {
+      FindBack.showToast(err.message, "error");
+    }
+  }
+</script>
+{% endblock %}

@@ -1,0 +1,274 @@
+{% extends "base.html" %}
+{% block title %}FindBack — Smart Campus Asset Recovery{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="relative">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 pt-8 pb-10 sm:pt-14 sm:pb-14">
+    <div class="grid lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+      <div class="lg:col-span-7 space-y-6 fluid-reveal">
+        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full glass-subtle text-teal-800 text-xs font-bold shadow-sm">
+          <span class="w-2 h-2 rounded-full bg-teal-500 animate-pulse shadow-[0_0_8px_rgba(20,184,166,0.9)]"></span>
+          QR-Enabled Campus Lost &amp; Found Network
+        </div>
+
+        <h1 class="text-4xl sm:text-5xl lg:text-[3.4rem] font-extrabold tracking-tight text-slate-900 leading-[1.08]">
+          Lost something on campus?<br />
+          <span class="text-gradient-brand">FindBack</span> reunites owners &amp; finders safely.
+        </h1>
+
+        <p class="text-slate-600 text-base sm:text-lg max-w-2xl leading-relaxed">
+          One organised system for colleges, hostels, and libraries. Tag your belongings with printable QR stickers, get automatic Lost &amp; Found smart matches, and verify handovers with QR codes — without exposing personal phone numbers.
+        </p>
+
+        <!-- Primary Action Buttons -->
+        <div class="flex flex-wrap gap-3 pt-1">
+          <a href="/report?type=lost" class="btn-fluid btn-glass-rose inline-flex items-center gap-2 px-5 py-3.5 rounded-2xl font-bold text-sm">
+            <i data-lucide="alert-circle" class="w-4 h-4"></i>
+            I Lost Something
+          </a>
+          <a href="/report?type=found" class="btn-fluid btn-glass-teal inline-flex items-center gap-2 px-5 py-3.5 rounded-2xl font-bold text-sm">
+            <i data-lucide="hand-heart" class="w-4 h-4"></i>
+            I Found Something
+          </a>
+          <a href="/qr-hub" class="btn-fluid btn-glass-secondary inline-flex items-center gap-2 px-5 py-3.5 rounded-2xl font-bold text-sm">
+            <i data-lucide="scan-line" class="w-4 h-4 text-teal-600"></i>
+            Scan QR / Posters
+          </a>
+        </div>
+
+        <!-- Instant Quick Code Lookup Bar -->
+        <form onsubmit="event.preventDefault(); FindBack.lookupCode(this.code.value);" class="pt-2 max-w-lg">
+          <label class="block text-xs font-semibold text-slate-500 mb-2">Have a QR Tag, Reference, or Handover Code?</label>
+          <div class="flex gap-2 p-1.5 rounded-2xl glass-subtle">
+            <input
+              name="code"
+              type="text"
+              placeholder="e.g. FB-TAG-BOT77K or FB-HND-7429XK"
+              class="flex-1 px-3.5 py-2.5 rounded-xl border border-transparent bg-white/75 text-sm font-mono-code"
+            />
+            <button type="submit" class="btn-fluid btn-glass-primary px-5 py-2.5 rounded-xl text-sm font-bold shrink-0">
+              Open
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Right Side: Glass Bento Stats & Instant Demo Access -->
+      <div class="lg:col-span-5 space-y-4 fluid-reveal fluid-delay-1">
+        <div class="grid grid-cols-2 gap-3.5">
+          <div class="fb-card fb-card-hover p-5">
+            <div class="flex items-center justify-between text-xs font-semibold text-slate-500">
+              <span>Active Lost</span>
+              <span class="w-8 h-8 rounded-xl bg-rose-500/10 text-rose-600 flex items-center justify-center">
+                <i data-lucide="search" class="w-4 h-4"></i>
+              </span>
+            </div>
+            <div class="mt-2 text-3xl font-extrabold tracking-tight text-slate-900">{{ stats.open_lost }}</div>
+            <div class="text-xs text-slate-500 mt-0.5">Searching across campus</div>
+          </div>
+
+          <div class="fb-card fb-card-hover p-5">
+            <div class="flex items-center justify-between text-xs font-semibold text-slate-500">
+              <span>Found &amp; Logged</span>
+              <span class="w-8 h-8 rounded-xl bg-teal-500/12 text-teal-600 flex items-center justify-center">
+                <i data-lucide="package-check" class="w-4 h-4"></i>
+              </span>
+            </div>
+            <div class="mt-2 text-3xl font-extrabold tracking-tight text-slate-900">{{ stats.open_found }}</div>
+            <div class="text-xs text-slate-500 mt-0.5">Ready for safe claim</div>
+          </div>
+
+          <div class="fb-card fb-card-hover p-5">
+            <div class="flex items-center justify-between text-xs font-semibold text-slate-500">
+              <span>QR Asset Tags</span>
+              <span class="w-8 h-8 rounded-xl bg-indigo-500/12 text-indigo-600 flex items-center justify-center">
+                <i data-lucide="qr-code" class="w-4 h-4"></i>
+              </span>
+            </div>
+            <div class="mt-2 text-3xl font-extrabold tracking-tight text-slate-900">{{ stats.qr_tags }}</div>
+            <div class="text-xs text-slate-500 mt-0.5">Protected belongings</div>
+          </div>
+
+          <div class="fb-card fb-card-hover glass-teal-solid p-5 text-white">
+            <div class="flex items-center justify-between text-xs font-semibold text-teal-100">
+              <span>Recovered</span>
+              <span class="w-8 h-8 rounded-xl bg-white/15 text-teal-200 flex items-center justify-center">
+                <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+              </span>
+            </div>
+            <div class="mt-2 text-3xl font-extrabold tracking-tight">{{ stats.recovered }}</div>
+            <div class="text-xs text-teal-100/90 mt-0.5">Verified QR handovers</div>
+          </div>
+        </div>
+
+        {% if not user %}
+        <div class="fb-card glass-dark p-5 text-white">
+          <div class="flex items-center justify-between mb-2">
+            <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-teal-300">
+              <span class="w-1.5 h-1.5 rounded-full bg-teal-400"></span>
+              Try Instant Demo Mode
+            </span>
+            <span class="px-2 py-0.5 rounded-full bg-white/10 text-[10px] font-semibold text-slate-300">1-Click Switch</span>
+          </div>
+          <p class="text-xs text-slate-300 mb-3.5 leading-relaxed">Explore every role with pre-loaded campus reports, smart matches, and live QR codes:</p>
+          <div class="grid grid-cols-3 gap-2">
+            <button onclick="FindBack.demoLogin('student')" class="btn-fluid px-2.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-bold">
+              Student
+            </button>
+            <button onclick="FindBack.demoLogin('staff')" class="btn-fluid px-2.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-bold">
+              Library Staff
+            </button>
+            <button onclick="FindBack.demoLogin('admin')" class="btn-fluid btn-glass-teal px-2.5 py-2.5 rounded-xl text-xs font-bold">
+              Security Desk
+            </button>
+          </div>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Live Smart Auto-Matching Showcase -->
+{% if smart_pairs %}
+<section class="max-w-7xl mx-auto px-4 sm:px-6 pt-4 fluid-reveal fluid-delay-2">
+  <div class="flex items-center justify-between gap-4 mb-5">
+    <div>
+      <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-500/10 text-indigo-700 text-[11px] font-bold uppercase tracking-wider">
+        <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+        Smart Auto-Matching Engine
+      </div>
+      <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1.5">Live Potential Matches Detected</h2>
+    </div>
+    <a href="/browse" class="btn-fluid btn-glass-secondary px-4 py-2 rounded-xl text-xs font-bold hidden sm:inline-flex items-center gap-1.5">
+      View all reports <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+    </a>
+  </div>
+
+  <div class="grid md:grid-cols-2 gap-4">
+    {% for pair in smart_pairs %}
+    <div class="fb-card fb-card-hover glass-tint-indigo p-5">
+      <div class="flex items-center justify-between gap-2 mb-3.5">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-r from-indigo-600 to-cyan-600 text-white text-xs font-bold shadow-sm">
+          <i data-lucide="zap" class="w-3.5 h-3.5"></i>
+          {{ pair.score }}% Match Confidence
+        </span>
+        <span class="px-2.5 py-1 rounded-full glass-subtle text-xs font-semibold text-slate-600">{{ pair.lost.campus_zone }}</span>
+      </div>
+      <div class="grid sm:grid-cols-2 gap-3">
+        <a href="/items/{{ pair.lost.id }}" class="p-3.5 rounded-2xl bg-white/75 backdrop-blur-md border border-rose-200/80 hover:border-rose-400 hover:bg-white/95 transition-all block">
+          <span class="text-[10px] font-extrabold uppercase tracking-wider text-rose-600">Lost &middot; {{ pair.lost.reference_code }}</span>
+          <div class="font-bold text-sm text-slate-900 mt-0.5 line-clamp-1">{{ pair.lost.title }}</div>
+          <div class="text-xs text-slate-500 mt-1">{{ pair.lost.category }} &middot; {{ pair.lost.date_occurred }}</div>
+        </a>
+        <a href="/items/{{ pair.found.id }}" class="p-3.5 rounded-2xl bg-white/75 backdrop-blur-md border border-teal-200/80 hover:border-teal-400 hover:bg-white/95 transition-all block">
+          <span class="text-[10px] font-extrabold uppercase tracking-wider text-teal-700">Found &middot; {{ pair.found.reference_code }}</span>
+          <div class="font-bold text-sm text-slate-900 mt-0.5 line-clamp-1">{{ pair.found.title }}</div>
+          <div class="text-xs text-slate-500 mt-1">{{ pair.found.custody_location or pair.found.campus_zone }}</div>
+        </a>
+      </div>
+      <div class="flex flex-wrap gap-1.5 mt-3.5">
+        {% for reason in pair.reasons %}
+        <span class="px-2.5 py-0.5 rounded-full bg-white/75 border border-white text-[11px] font-semibold text-slate-600">{{ reason }}</span>
+        {% endfor %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<!-- How FindBack Works (3-Pillar Campus System) -->
+<section class="max-w-7xl mx-auto px-4 sm:px-6 pt-12 fluid-reveal fluid-delay-3">
+  <div class="grid md:grid-cols-3 gap-5">
+    <div class="fb-card fb-card-hover p-6">
+      <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-500/15 to-sky-500/20 text-indigo-700 border border-indigo-200/60 flex items-center justify-center mb-4">
+        <i data-lucide="qr-code" class="w-6 h-6"></i>
+      </div>
+      <h3 class="font-extrabold text-base text-slate-900">1. Printable Asset QR Tags</h3>
+      <p class="text-sm text-slate-600 mt-2 leading-relaxed">
+        Register laptops, bottles, calculators, and hostel keys to generate cut-out QR stickers. If found, anyone scans to alert you safely — zero phone numbers exposed.
+      </p>
+      <a href="/my-assets" class="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-700 mt-4 hover:gap-2 transition-all">
+        Create your QR tags <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+      </a>
+    </div>
+
+    <div class="fb-card fb-card-hover p-6">
+      <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-teal-500/15 to-cyan-500/20 text-teal-700 border border-teal-200/60 flex items-center justify-center mb-4">
+        <i data-lucide="sparkles" class="w-6 h-6"></i>
+      </div>
+      <h3 class="font-extrabold text-base text-slate-900">2. Smart Auto-Matching</h3>
+      <p class="text-sm text-slate-600 mt-2 leading-relaxed">
+        Every new report is automatically compared against campus listings by category, zone proximity, brand, color, keywords, and time window.
+      </p>
+      <a href="/report" class="inline-flex items-center gap-1.5 text-xs font-bold text-teal-700 mt-4 hover:gap-2 transition-all">
+        Try live match preview <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+      </a>
+    </div>
+
+    <div class="fb-card fb-card-hover p-6">
+      <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-500/15 to-orange-500/20 text-amber-700 border border-amber-200/60 flex items-center justify-center mb-4">
+        <i data-lucide="shield-check" class="w-6 h-6"></i>
+      </div>
+      <h3 class="font-extrabold text-base text-slate-900">3. Verified QR Handover</h3>
+      <p class="text-sm text-slate-600 mt-2 leading-relaxed">
+        Owners answer a secret verification question to claim an item. Approved claims issue a unique Handover QR &amp; PIN verified at meetup or Campus Security Desk.
+      </p>
+      <a href="/qr-hub" class="inline-flex items-center gap-1.5 text-xs font-bold text-amber-700 mt-4 hover:gap-2 transition-all">
+        Open QR Hub &amp; Posters <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- Recent Campus Board -->
+<section class="max-w-7xl mx-auto px-4 sm:px-6 pt-12 fluid-reveal fluid-delay-4">
+  <div class="flex items-center justify-between gap-4 mb-5">
+    <div>
+      <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Recent Campus Activity</h2>
+      <p class="text-sm text-slate-500 mt-0.5">Latest lost &amp; found belongings reported across hostels, libraries, and academic blocks.</p>
+    </div>
+    <a href="/browse" class="btn-fluid btn-glass-secondary px-4 py-2.5 rounded-xl text-sm font-bold shrink-0">
+      Browse All
+    </a>
+  </div>
+
+  <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+    {% for item in recent_items %}
+    <a href="/items/{{ item.id }}" class="fb-card fb-card-hover p-5 flex flex-col justify-between group">
+      <div>
+        <div class="flex items-center justify-between gap-2 mb-3">
+          {% if item.report_type == 'lost' %}
+            <span class="px-2.5 py-0.5 rounded-full bg-rose-500/12 text-rose-700 border border-rose-200/80 text-xs font-bold">LOST</span>
+          {% else %}
+            <span class="px-2.5 py-0.5 rounded-full bg-teal-500/12 text-teal-700 border border-teal-200/80 text-xs font-bold">FOUND</span>
+          {% endif %}
+          <span class="font-mono-code text-xs text-slate-400">{{ item.reference_code }}</span>
+        </div>
+
+        {% if item.image_path %}
+          <div class="overflow-hidden rounded-2xl mb-3 border border-white/70">
+            <img src="{{ item.image_path }}" alt="{{ item.title }}" class="w-full h-36 object-cover group-hover:scale-105 transition-transform duration-500" />
+          </div>
+        {% endif %}
+
+        <h3 class="font-bold text-base text-slate-900 group-hover:text-teal-700 transition-colors line-clamp-1">{{ item.title }}</h3>
+        <p class="text-xs text-slate-600 mt-1.5 line-clamp-2 leading-relaxed">{{ item.description }}</p>
+      </div>
+
+      <div class="mt-4 pt-3 border-t border-slate-200/60 flex items-center justify-between text-xs text-slate-500">
+        <span class="inline-flex items-center gap-1 font-semibold text-slate-700 truncate">
+          <i data-lucide="map-pin" class="w-3.5 h-3.5 text-teal-600 shrink-0"></i>
+          {{ item.campus_zone }}
+        </span>
+        <span class="px-2.5 py-0.5 rounded-full font-semibold shrink-0 {% if item.status == 'recovered' %}bg-emerald-500/15 text-emerald-800{% elif item.status == 'claim_pending' %}bg-amber-500/15 text-amber-800{% elif item.status == 'in_custody' %}bg-indigo-500/15 text-indigo-800{% else %}bg-white/70 text-slate-600 border border-slate-200/70{% endif %}">
+          {{ status_labels.get(item.status, item.status) }}
+        </span>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

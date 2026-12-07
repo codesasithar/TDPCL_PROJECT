@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}Found Tagged Item ({{ tag.tag_code }}) — FindBack{% endblock %}
+
+{% block content %}
+<div class="max-w-xl mx-auto px-4 py-8">
+  <div class="fb-card overflow-hidden fluid-reveal">
+    <!-- Top Banner -->
+    <div class="p-6 {% if tag.is_lost %}bg-gradient-to-br from-rose-600 to-pink-600{% else %}bg-gradient-to-br from-slate-900 via-slate-800 to-teal-950{% endif %} text-white">
+      <div class="flex items-center justify-between gap-2 mb-2">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md border border-white/15 text-xs font-bold">
+          <i data-lucide="qr-code" class="w-3.5 h-3.5"></i>
+          FindBack Verified QR Tag
+        </span>
+        <span class="font-mono-code text-xs opacity-90">{{ tag.tag_code }}</span>
+      </div>
+      <h1 class="text-2xl font-extrabold mt-2 tracking-tight">{{ tag.asset_name }}</h1>
+      <p class="text-xs text-white/85 mt-1">
+        Registered to a campus {{ tag.owner_role }}{% if tag.owner_dept %} ({{ tag.owner_dept }}){% endif %}
+        {% if tag.is_lost %} &middot; <strong>Currently flagged LOST by owner</strong>{% endif %}
+      </p>
+    </div>
+
+    <div class="p-6 space-y-5">
+      <!-- Safe Owner Instructions -->
+      <div class="p-4 rounded-2xl glass-tint-teal border">
+        <div class="text-[11px] font-extrabold uppercase tracking-wider text-teal-800 mb-1">Owner's Return Note</div>
+        <p class="text-sm text-slate-800 font-medium">{{ tag.public_note }}</p>
+        <div class="text-xs text-teal-800 mt-2 font-semibold flex items-center gap-1.5">
+          <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>
+          Preferred Campus Drop-off: {{ tag.preferred_dropoff }}
+        </div>
+      </div>
+
+      <!-- Privacy Badge -->
+      <div class="flex items-center gap-2.5 text-xs text-slate-600 glass-subtle p-3.5 rounded-2xl">
+        <i data-lucide="shield-check" class="w-4 h-4 text-teal-600 shrink-0"></i>
+        <span>No login required! Sending this alert notifies the owner immediately and generates a verified Handover QR without exposing private phone numbers.</span>
+      </div>
+
+      <!-- Quick Finder Alert Form -->
+      <form id="tag-found-form" class="space-y-4">
+        <div class="grid sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Your Name *</label>
+            <input name="finder_name" required value="{{ user.full_name if user else '' }}" placeholder="e.g. Kiran / Library Desk" class="w-full px-3.5 py-2.5 rounded-xl border text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Optional Campus Contact / Ext.</label>
+            <input name="finder_contact" placeholder="Optional email or desk ext." class="w-full px-3.5 py-2.5 rounded-xl border text-sm" />
+          </div>
+        </div>
+
+        <div class="grid sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Where Did You Find It? *</label>
+            <select name="found_zone" required class="w-full px-3.5 py-2.5 rounded-xl border text-sm">
+              {% for z in campus_zones %}
+              <option value="{{ z }}">{{ z }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Where Are You Leaving It? *</label>
+            <select name="dropoff_status" required class="w-full px-3.5 py-2.5 rounded-xl border text-sm">
+              {% for loc in custody_locations %}
+              <option value="{{ loc }}" {% if loc == tag.preferred_dropoff %}selected{% endif %}>{{ loc }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Message to Owner *</label>
+          <textarea name="message" rows="3" required placeholder="e.g. Found this on the 2nd floor library table and handed it to the Library Front Desk." class="w-full px-3.5 py-2.5 rounded-xl border text-sm"></textarea>
+        </div>
+
+        <button type="submit" class="btn-fluid btn-glass-teal w-full py-3.5 rounded-2xl font-bold text-sm">
+          Notify Owner Safely &amp; Log Found Item
+        </button>
+      </form>
+
+      <!-- Success confirmation (hidden initially) -->
+      <div id="tag-alert-success" class="hidden p-5 rounded-2xl glass-tint-emerald border text-center space-y-2">
+        <div class="w-12 h-12 rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center mx-auto shadow-md">
+          <i data-lucide="check" class="w-6 h-6"></i>
+        </div>
+        <h2 class="font-extrabold text-emerald-950 text-lg">Thank you for helping a campus mate!</h2>
+        <p class="text-xs text-emerald-800">The owner has been alerted instantly and a verified Handover QR has been issued for safe pickup.</p>
+        <div class="pt-2">
+          <a id="linked-item-btn" href="/browse" class="btn-fluid btn-glass-primary inline-block px-5 py-2.5 rounded-xl text-xs font-bold">
+            View Logged Found Report
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.getElementById("tag-found-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = e.target;
+    try {
+      const data = await FindBack.apiJson("/api/tags/{{ tag.tag_code }}/found-alert", "POST", {
+        finder_name: f.finder_name.value,
+        finder_contact: f.finder_contact.value,
+        found_zone: f.found_zone.value,
+        dropoff_status: f.dropoff_status.value,
+        message: f.message.value,
+        create_found_report: true,
+      });
+      f.classList.add("hidden");
+      const box = document.getElementById("tag-alert-success");
+      box.classList.remove("hidden");
+      if (data.linked_item_id) {
+        document.getElementById("linked-item-btn").href = `/items/${data.linked_item_id}`;
+      }
+      FindBack.showToast("Owner alerted safely!", "success");
+    } catch (err) {
+      FindBack.showToast(err.message, "error");
+    }
+  });
+</script>
+{% endblock %}

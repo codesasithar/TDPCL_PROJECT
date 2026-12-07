@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+{% block title %}{% if mode == 'register' %}Join Campus{% else %}Sign In{% endif %} — FindBack{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto px-4 sm:px-6 py-10">
+  <div class="grid md:grid-cols-12 gap-8 items-start">
+    <!-- Auth Form Card -->
+    <div class="md:col-span-7 fb-card p-6 sm:p-8 fluid-reveal">
+      <div class="flex gap-1.5 p-1.5 glass-nav-pill rounded-2xl mb-6 text-xs font-bold">
+        <a href="/login?next={{ next_url|urlencode }}" class="flex-1 text-center py-2.5 rounded-xl transition-all {% if mode == 'login' %}bg-white text-slate-900 shadow-sm{% else %}text-slate-500 hover:text-slate-800{% endif %}">
+          Sign In
+        </a>
+        <a href="/register?next={{ next_url|urlencode }}" class="flex-1 text-center py-2.5 rounded-xl transition-all {% if mode == 'register' %}bg-white text-slate-900 shadow-sm{% else %}text-slate-500 hover:text-slate-800{% endif %}">
+          Create Campus Account
+        </a>
+      </div>
+
+      {% if mode == 'login' %}
+      <form id="login-form" class="space-y-4">
+        <div>
+          <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Sign in to FindBack</h1>
+          <p class="text-xs text-slate-500 mt-1">Use your college email or choose a 1-click demo account on the right.</p>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Campus Email</label>
+          <input name="email" type="email" required placeholder="name@campus.edu" class="w-full px-3.5 py-2.5 rounded-xl border text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Password</label>
+          <input name="password" type="password" required placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-xl border text-sm" />
+        </div>
+        <button type="submit" class="btn-fluid btn-glass-primary w-full py-3 rounded-2xl text-sm font-bold">
+          Sign In
+        </button>
+      </form>
+      {% else %}
+      <form id="register-form" class="space-y-4">
+        <div>
+          <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Create your FindBack Account</h1>
+          <p class="text-xs text-slate-500 mt-1">Register belongings with QR tags, report items, and claim safely.</p>
+        </div>
+        <div class="grid sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Full Name *</label>
+            <input name="full_name" required placeholder="e.g. Ananya Rao" class="w-full px-3.5 py-2.5 rounded-xl border text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Campus Role *</label>
+            <select name="role" class="w-full px-3.5 py-2.5 rounded-xl border text-sm">
+              <option value="student">Student</option>
+              <option value="staff">Faculty / Library / Hostel Staff</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">College / Institutional Email *</label>
+          <input name="email" type="email" required placeholder="ananya.rao@campus.edu" class="w-full px-3.5 py-2.5 rounded-xl border text-sm" />
+        </div>
+        <div class="grid sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Department / Hostel</label>
+            <input name="department" placeholder="e.g. Computer Science" class="w-full px-3.5 py-2.5 rounded-xl border text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Roll No. / Staff ID</label>
+            <input name="campus_id" placeholder="e.g. CS2025-104" class="w-full px-3.5 py-2.5 rounded-xl border text-sm font-mono-code" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Password (min 6 characters) *</label>
+          <input name="password" type="password" required minlength="6" placeholder="Create a password" class="w-full px-3.5 py-2.5 rounded-xl border text-sm" />
+        </div>
+        <button type="submit" class="btn-fluid btn-glass-teal w-full py-3 rounded-2xl text-sm font-bold">
+          Create Campus Account
+        </button>
+      </form>
+      {% endif %}
+    </div>
+
+    <!-- 1-Click Demo Login Panel -->
+    <div class="md:col-span-5 fb-card glass-dark p-6 text-white space-y-4 fluid-reveal fluid-delay-1">
+      <div>
+        <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-teal-300">
+          <span class="w-1.5 h-1.5 rounded-full bg-teal-400"></span>
+          Instant Demo Access
+        </span>
+        <h2 class="text-lg font-extrabold mt-0.5">1-Click Campus Role Login</h2>
+        <p class="text-xs text-slate-300 mt-1 leading-relaxed">Jump straight into any campus persona with pre-loaded smart matches, QR asset stickers, and live handover codes.</p>
+      </div>
+
+      <div class="space-y-3">
+        <button onclick="FindBack.demoLogin('student')" class="btn-fluid w-full text-left p-4 rounded-2xl bg-white/8 hover:bg-white/15 border border-white/12 hover:border-teal-400/60">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-sm">Aarav Sharma</span>
+            <span class="px-2.5 py-0.5 rounded-full bg-indigo-500/30 text-indigo-200 text-[10px] font-bold">STUDENT</span>
+          </div>
+          <p class="text-xs text-slate-300 mt-1">Has a lost Casio calculator (smart matched!), 2 Asset QR stickers, and an approved Handover QR pass.</p>
+          <div class="font-mono-code text-[11px] text-slate-400 mt-1.5">aarav.sharma@campus.edu / student123</div>
+        </button>
+
+        <button onclick="FindBack.demoLogin('staff')" class="btn-fluid w-full text-left p-4 rounded-2xl bg-white/8 hover:bg-white/15 border border-white/12 hover:border-teal-400/60">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-sm">Meera Nair</span>
+            <span class="px-2.5 py-0.5 rounded-full bg-teal-500/30 text-teal-200 text-[10px] font-bold">LIBRARY STAFF</span>
+          </div>
+          <p class="text-xs text-slate-300 mt-1">Logged a found Casio calculator at Central Library Desk and reviews ownership claims.</p>
+          <div class="font-mono-code text-[11px] text-slate-400 mt-1.5">meera.nair@campus.edu / staff123</div>
+        </button>
+
+        <button onclick="FindBack.demoLogin('admin')" class="btn-fluid w-full text-left p-4 rounded-2xl bg-teal-500/20 hover:bg-teal-500/30 border border-teal-400/40">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-sm">Campus Security Desk</span>
+            <span class="px-2.5 py-0.5 rounded-full bg-teal-400 text-slate-950 text-[10px] font-extrabold">ADMIN / DESK</span>
+          </div>
+          <p class="text-xs text-slate-200 mt-1">Full Security Desk dashboard: shelf custody, claim approvals, Handover QR verification &amp; campus posters.</p>
+          <div class="font-mono-code text-[11px] text-teal-200 mt-1.5">security.desk@campus.edu / admin123</div>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const nextUrl = {{ next_url|tojson }};
+
+  const loginForm = document.getElementById("login-form");
+  if (loginForm) {
+    loginForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        const data = await FindBack.apiJson("/api/auth/login", "POST", {
+          email: loginForm.email.value,
+          password: loginForm.password.value,
+        });
+        FindBack.showToast("Signed in successfully!", "success");
+        setTimeout(() => {
+          window.location.href = nextUrl && nextUrl !== "/dashboard" ? nextUrl : data.redirect;
+        }, 300);
+      } catch (err) {
+        FindBack.showToast(err.message, "error");
+      }
+    });
+  }
+
+  const registerForm = document.getElementById("register-form");
+  if (registerForm) {
+    registerForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        const data = await FindBack.apiJson("/api/auth/register", "POST", {
+          full_name: registerForm.full_name.value,
+          email: registerForm.email.value,
+          password: registerForm.password.value,
+          role: registerForm.role.value,
+          department: registerForm.department.value,
+          campus_id: registerForm.campus_id.value,
+        });
+        FindBack.showToast("Welcome to FindBack!", "success");
+        setTimeout(() => {
+          window.location.href = nextUrl || data.redirect;
+        }, 300);
+      } catch (err) {
+        FindBack.showToast(err.message, "error");
+      }
+    });
+  }
+</script>
+{% endblock %}
